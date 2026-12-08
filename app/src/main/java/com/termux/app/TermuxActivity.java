@@ -25067,6 +25067,15 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         // place that wants one raises it again through its own focus.
         if (page != com.termux.app.page.PageKind.TERMINAL) {
             KeyboardUtils.hideSoftKeyboard(TermuxActivity.this, getCurrentFocus());
+        } else if (mPreferences != null && !mPreferences.isInAppKeyboardEnabled()
+            && mTerminalView != null && restWantsKeyboard(page)
+            && getResources().getConfiguration().keyboard
+                != android.content.res.Configuration.KEYBOARD_QWERTY) {
+            // On-screen keyboard = Android: the Terminal comes back with the phone's keyboard up,
+            // as it does with the launcher's own.
+            onSystemImeRequested();
+            final View terminal = mTerminalView;
+            terminal.post(() -> KeyboardUtils.showSoftKeyboard(TermuxActivity.this, terminal));
         }
         if (mInAppKeyboard == null) return;
         boolean wanted = restWantsKeyboard(page);
@@ -33422,7 +33431,10 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         // by hand as the swipe up raises it (openHomePalette).
         @Override public boolean isKeyboardUp() { return committedKeyboardVisible(); }
 
-        @Override public boolean raiseKeyboard() { return raiseKeyboardForField(); }
+        @Override public boolean raiseKeyboard() {
+            // On-screen keyboard = Android: the dock's palette button raises the phone's keyboard.
+            return raiseKeyboardForField() || mSheets.raiseSystemImeForPalette();
+        }
     }
 
     @Nullable

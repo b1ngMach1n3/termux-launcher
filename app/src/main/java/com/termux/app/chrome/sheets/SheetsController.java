@@ -963,7 +963,7 @@ public final class SheetsController {
      * keyboard (text reaches it via {@link #handleCommandPaletteCodePoint}), so raise that one on
      * the terminal view, which owns the input connection. A hardware keyboard needs none.
      */
-    private boolean raiseSystemImeForPalette() {
+    public boolean raiseSystemImeForPalette() {
         com.termux.shared.termux.settings.preferences.TermuxAppSharedPreferences preferences =
             mHost.preferences();
         if (preferences == null || preferences.isInAppKeyboardEnabled()) return false;
