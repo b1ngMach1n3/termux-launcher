@@ -25068,14 +25068,19 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         if (page != com.termux.app.page.PageKind.TERMINAL) {
             KeyboardUtils.hideSoftKeyboard(TermuxActivity.this, getCurrentFocus());
         } else if (mPreferences != null && !mPreferences.isInAppKeyboardEnabled()
-            && mTerminalView != null && restWantsKeyboard(page)
+            // Not gated on the place's memory: that memory follows the launcher's own keyboard,
+            // which stays down here, so it would read "closed" after the first visit.
+            && mTerminalView != null
             && getResources().getConfiguration().keyboard
                 != android.content.res.Configuration.KEYBOARD_QWERTY) {
             // On-screen keyboard = Android: the Terminal comes back with the phone's keyboard up,
             // as it does with the launcher's own.
             onSystemImeRequested();
             final View terminal = mTerminalView;
-            terminal.post(() -> KeyboardUtils.showSoftKeyboard(TermuxActivity.this, terminal));
+            terminal.postDelayed(() -> {
+                terminal.requestFocus();
+                KeyboardUtils.showSoftKeyboard(TermuxActivity.this, terminal);
+            }, 150);
         }
         if (mInAppKeyboard == null) return;
         boolean wanted = restWantsKeyboard(page);
