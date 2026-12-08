@@ -1,0 +1,352 @@
+package com.termux.app.ime;
+
+import android.content.ClipData;
+import android.content.ClipDescription;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.inputmethodservice.InputMethodService;
+import android.os.Build;
+import android.text.InputType;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.Window;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputMethodInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.view.inputmethod.InputMethodSubtype;
+import android.widget.FrameLayout;
+import android.widget.Toast;
+
+import androidx.core.graphics.ColorUtils;
+
+import com.termux.app.chrome.GlassLook;
+import com.termux.app.terminal.inappkeyboard.InAppKeyboardColorScheme;
+import com.termux.app.terminal.inappkeyboard.InAppKeyboardLayoutSource;
+import com.termux.app.terminal.inappkeyboard.InAppKeyboardPaletteFactory;
+import com.termux.app.terminal.inappkeyboard.KeyboardSymbolIcons;
+import com.termux.shared.termux.font.FileTypefaces;
+import com.termux.shared.termux.font.NerdFontSpans;
+import com.termux.shared.termux.settings.preferences.TermuxAppSharedPreferences;
+
+import java.io.File;
+
+import juloo.keyboard2.Config;
+import juloo.keyboard2.KeyValue;
+import juloo.keyboard2.Keyboard2View;
+import juloo.keyboard2.KeyboardData;
+import juloo.keyboard2.LayoutModifier;
+import juloo.keyboard2.Theme;
+
+/**
+ * The launcher's keyboard as an ordinary Android keyboard, for every app. It reads the launcher's
+ * own keyboard settings (layout, extra keys, theme, colour scheme, size, glass opacity and blur),
+ * so it looks like the in-app keyboard and follows it when those settings change.
+ *
+ * <p>Key handling comes from the standalone "Launcher Keyboard" 1.2 ({@link Typist}). The glass
+ * behind the keys is the launcher's keyboard glass colour at the keyboard surface's opacity, over
+ * the system's window blur where the device offers it (Android 12+).
+ */
+public final class LauncherImeService extends InputMethodService implements Typist.Host {
+
+    private final Typist mTypist = new Typist(this);
+    private TermuxAppSharedPreferences mPreferences;
+    private ClipboardManager mClipboard;
+    private Keyboard2View mKeys;
+    private GlassSheet mSheet;
+    private KeyboardData mTextLayout;
+    private KeyboardData mNumberLayout;
+    private LayoutModifier.LayoutOptions mLayoutOptions;
+    /** What the view was built from; a change rebuilds it on the next show. */
+    private String mBuiltFrom;
+
+    private final ClipboardManager.OnPrimaryClipChangedListener mClipListener =
+        this::updatePasteIcon;
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        mPreferences = TermuxAppSharedPreferences.build(this);
+        mClipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (mClipboard != null)
+            mClipboard.addPrimaryClipChangedListener(mClipListener);
+    }
+
+    @Override
+    public void onDestroy() {
+        if (mClipboard != null)
+            mClipboard.removePrimaryClipChangedListener(mClipListener);
+        mTypist.reset();
+        super.onDestroy();
+    }
+
+    @Override
+    public View onCreateInputView() {
+        mBuiltFrom = settingsSignature();
+        Config.Builder builder = new Config.Builder(getResources(), mTypist);
+        builder.hapticEnabled = mPreferences.isInAppKeyboardHapticsEnabled()
+            && mPreferences.isAppHapticsEnabled();
+        builder.keySoundEnabled = mPreferences.isInAppKeyboardKeySoundEnabled();
+        builder.labelFont = labelFont();
+        builder.symbolFont = NerdFontSpans.typeface(this);
+        builder.symbolIcons = new KeyboardSymbolIcons(this);
+
+        Theme.Palette palette = palette();
+        mKeys = new Keyboard2View(this, builder.build(), palette);
+        float density = getResources().getDisplayMetrics().density;
+        mKeys.setHeightScale(mPreferences.getInAppKeyboardHeightScale());
+        mKeys.setKeyMarginScale(mPreferences.getInAppKeyboardKeyMarginScale());
+        mKeys.setLabelScale(mPreferences.getTextSizeScale());
+        float radiusDp = mPreferences.getInAppKeyboardKeyCornerRadiusDp();
+        mKeys.setKeyCornerRadiusOverride(radiusDp < 0f ? -1f : radiusDp * density);
+        int keyOpacity = mPreferences.getInAppKeyboardKeyOpacity();
+        mKeys.setKeyOpacity(keyOpacity < 0 ? -1f : keyOpacity / 100f);
+        // Android lays an input view out twice; the second pass measures against the keyboard's
+        // own window, so cap the height against the screen or the keys come out squashed.
+        mKeys.setHeightCapReferencePx(getResources().getDisplayMetrics().heightPixels);
+
+        mLayoutOptions = InAppKeyboardLayoutSource.textLayoutOptions(
+            mPreferences.getInAppKeyboardExtraKeys());
+        mTextLayout = mainLayout();
+        mNumberLayout = bundled(juloo.keyboard2.R.xml.numeric);
+        mKeys.setKeyboard(mTextLayout);
+
+        mSheet = new GlassSheet(this);
+        mSheet.addView(mKeys, new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+        applyGlass(palette);
+        return mSheet;
+    }
+
+    /** The user's own layout file when there is one that parses, else the launcher's QWERTY. */
+    private KeyboardData mainLayout() {
+        File file = new File(com.termux.shared.termux.TermuxConstants.TERMUX_DATA_HOME_DIR_PATH
+            + "/keyboard/layout.xml");
+        if (file.isFile()) {
+            try {
+                return InAppKeyboardLayoutSource.parseText(getResources(),
+                    new String(java.nio.file.Files.readAllBytes(file.toPath()),
+                        java.nio.charset.StandardCharsets.UTF_8), mLayoutOptions);
+            } catch (Exception ignored) {
+                // A broken file falls back to the bundled layout, as the launcher's does.
+            }
+        }
+        return bundled(juloo.keyboard2.R.xml.termux_launcher_qwerty);
+    }
+
+    private KeyboardData bundled(int resId) {
+        return InAppKeyboardLayoutSource.loadBundled(getResources(), resId, mLayoutOptions);
+    }
+
+    private Typeface labelFont() {
+        String path = mPreferences.getInAppKeyboardFontPath();
+        if (path != null && !path.isEmpty() && new File(path).isFile()) {
+            try {
+                Typeface face = FileTypefaces.load(new File(path));
+                if (!Typeface.DEFAULT.equals(face))
+                    return face;
+            } catch (RuntimeException ignored) {
+                // Unreadable font: the bundled one, as in the launcher.
+            }
+        }
+        return NerdFontSpans.typeface(this);
+    }
+
+    /** The launcher's glass palette for its keyboard, with the user's colour scheme on top. */
+    private Theme.Palette palette() {
+        String theme = mPreferences.getInAppKeyboardTheme();
+        Theme.Palette palette = InAppKeyboardPaletteFactory.createGlass(
+            InAppKeyboardPaletteFactory.glassInputs(this, theme, GlassLook.of(mPreferences),
+                new int[0], mPreferences.getInAppKeyboardKeyOpacity(),
+                InAppKeyboardPaletteFactory.TONE_ANY));
+        InAppKeyboardColorScheme scheme = InAppKeyboardColorScheme.fromJson(
+            InAppKeyboardPaletteFactory.defaultEditorSwatches(this),
+            mPreferences.getInAppKeyboardColorScheme());
+        if (scheme.shouldApplyImportedPalette(theme))
+            palette = scheme.applyToPalette(palette);
+        return palette;
+    }
+
+    /** Paints the sheet and asks the system to blur what lies behind the keyboard. */
+    private void applyGlass(Theme.Palette palette) {
+        int page = TermuxAppSharedPreferences.terminalPageId();
+        int base = InAppKeyboardPaletteFactory.resolveGlassBase(this, GlassLook.of(mPreferences));
+        int bed = Color.alpha(palette.keyboardBackground) == 0 ? base
+            : ColorUtils.compositeColors(palette.keyboardBackground, base);
+        int opacity = mPreferences.getInAppKeyboardBackgroundOpacity(page);
+        int alpha = Math.round(255 * Math.max(0, Math.min(100, opacity)) / 100f);
+        float density = getResources().getDisplayMetrics().density;
+        int blurPx = Math.round(mPreferences.getInAppKeyboardBlurRadius(page) * density);
+        mSheet.setGlass(ColorUtils.setAlphaComponent(bed, alpha));
+
+        Window window = getWindow().getWindow();
+        if (window == null)
+            return;
+        window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        window.setNavigationBarColor(ColorUtils.setAlphaComponent(bed, Math.max(alpha, 0xE0)));
+        if (Build.VERSION.SDK_INT >= 31)
+            window.setBackgroundBlurRadius(blurPx);
+    }
+
+    /** Everything the view is built from, so a settings change in the launcher shows next time. */
+    private String settingsSignature() {
+        int page = TermuxAppSharedPreferences.terminalPageId();
+        return mPreferences.getInAppKeyboardTheme() + '|' + mPreferences.getInAppKeyboardColorScheme()
+            + '|' + mPreferences.getInAppKeyboardExtraKeys() + '|' + mPreferences.getInAppKeyboardFontPath()
+            + '|' + mPreferences.getInAppKeyboardHeightScale() + '|' + mPreferences.getInAppKeyboardKeyMarginScale()
+            + '|' + mPreferences.getInAppKeyboardKeyCornerRadiusDp() + '|' + mPreferences.getInAppKeyboardKeyOpacity()
+            + '|' + mPreferences.getTextSizeScale() + '|' + mPreferences.getInAppKeyboardBackgroundOpacity(page)
+            + '|' + mPreferences.getInAppKeyboardBlurRadius(page) + '|' + GlassLook.of(mPreferences).hashCode()
+            + '|' + InAppKeyboardPaletteFactory.signature(this)
+            + '|' + mPreferences.isInAppKeyboardHapticsEnabled() + mPreferences.isAppHapticsEnabled()
+            + mPreferences.isInAppKeyboardKeySoundEnabled();
+    }
+
+    @Override
+    public void onStartInputView(EditorInfo info, boolean restarting) {
+        super.onStartInputView(info, restarting);
+        mTypist.reset();
+        if (mKeys == null)
+            return;
+        if (!restarting && !settingsSignature().equals(mBuiltFrom)) {
+            // Settings moved in the launcher since the view was built: build it again.
+            setInputView(onCreateInputView());
+        }
+        int type = info.inputType & InputType.TYPE_MASK_CLASS;
+        boolean number = type == InputType.TYPE_CLASS_NUMBER || type == InputType.TYPE_CLASS_PHONE
+            || type == InputType.TYPE_CLASS_DATETIME;
+        if (!restarting)
+            mKeys.setKeyboard(number ? mNumberLayout : mTextLayout);
+        updatePasteIcon();
+    }
+
+    @Override
+    public void onFinishInputView(boolean finishingInput) {
+        super.onFinishInputView(finishingInput);
+        mTypist.reset();
+        if (mKeys != null)
+            mKeys.resetInputState();
+    }
+
+    /** Keep typing in the app itself, also in landscape. */
+    @Override
+    public boolean onEvaluateFullscreenMode() {
+        return false;
+    }
+
+    private void updatePasteIcon() {
+        if (mKeys == null || mClipboard == null)
+            return;
+        ClipDescription clip = mClipboard.getPrimaryClipDescription();
+        mKeys.setPasteShowsPicture(clip != null && clip.hasMimeType("image/*"));
+    }
+
+    @Override
+    public InputConnection connection() {
+        return getCurrentInputConnection();
+    }
+
+    @Override
+    public EditorInfo editor() {
+        return getCurrentInputEditorInfo();
+    }
+
+    @Override
+    public void event(KeyValue.Event event) {
+        switch (event) {
+            case SWITCH_TEXT:
+            case SWITCH_BACK_EMOJI:
+            case SWITCH_BACK_CLIPBOARD:
+                mKeys.setKeyboard(mTextLayout);
+                break;
+            case SWITCH_NUMERIC:
+                mKeys.setKeyboard(mNumberLayout);
+                break;
+            case SWITCH_GREEKMATH:
+                mKeys.setKeyboard(bundled(juloo.keyboard2.R.xml.greekmath));
+                break;
+            case CAPS_LOCK:
+                mKeys.setShiftLocked(true);
+                break;
+            case SWITCH_CLIPBOARD:
+                // The launcher's clipboard history panel lives in its own window: paste instead.
+                mTypist.editing(KeyValue.Editing.PASTE);
+                break;
+            case ACTION:
+                mTypist.editorAction();
+                break;
+            case HIDE_SELF:
+                requestHideSelf(0);
+                break;
+            case SWITCH_VOICE_TYPING:
+            case SWITCH_VOICE_TYPING_CHOOSER:
+                voiceTyping();
+                break;
+            case CHANGE_METHOD_PREV:
+            case CHANGE_METHOD_NEXT:
+                previousKeyboard();
+                break;
+            default:
+                inputMethods().showInputMethodPicker();
+                break;
+        }
+    }
+
+    @Override
+    public void tool(String toolId) {
+        if ("app.command_palette".equals(toolId))
+            mTypist.chord(KeyEvent.KEYCODE_P, true);
+        else if ("window.previous".equals(toolId))
+            mTypist.chord(KeyEvent.KEYCODE_DPAD_LEFT, false);
+        else if ("window.next".equals(toolId))
+            mTypist.chord(KeyEvent.KEYCODE_DPAD_RIGHT, false);
+        else if ("session.previous".equals(toolId))
+            mTypist.chord(KeyEvent.KEYCODE_DPAD_UP, false);
+        else if ("session.next".equals(toolId))
+            mTypist.chord(KeyEvent.KEYCODE_DPAD_DOWN, false);
+        else if ("voice.dictate".equals(toolId))
+            voiceTyping();
+        else if ("keyboard.hide".equals(toolId))
+            requestHideSelf(0);
+    }
+
+    @Override
+    public CharSequence clipboardText() {
+        ClipData clip = mClipboard == null ? null : mClipboard.getPrimaryClip();
+        return clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0).getText();
+    }
+
+    @Override
+    public void notice(String message) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+    }
+
+    private InputMethodManager inputMethods() {
+        return (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+    }
+
+    private void previousKeyboard() {
+        if (Build.VERSION.SDK_INT >= 28 && switchToPreviousInputMethod())
+            return;
+        inputMethods().showInputMethodPicker();
+    }
+
+    /** The mic key hands over to the phone's voice typing, if one is turned on. */
+    private void voiceTyping() {
+        InputMethodManager imm = inputMethods();
+        for (InputMethodInfo method : imm.getEnabledInputMethodList())
+            for (InputMethodSubtype subtype : imm.getEnabledInputMethodSubtypeList(method, true))
+                if ("voice".equals(subtype.getMode())) {
+                    if (Build.VERSION.SDK_INT >= 28)
+                        switchInputMethod(method.getId(), subtype);
+                    else
+                        imm.setInputMethodAndSubtype(getWindow().getWindow().getAttributes().token,
+                            method.getId(), subtype);
+                    return;
+                }
+        Toast.makeText(this, "Turn on Google voice typing in keyboard settings",
+            Toast.LENGTH_LONG).show();
+    }
+}
