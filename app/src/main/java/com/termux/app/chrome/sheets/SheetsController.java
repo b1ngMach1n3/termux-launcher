@@ -935,8 +935,11 @@ public final class SheetsController {
             getCommandPaletteController();
         if (palette.isOpen()) return;
         if (keyboardWasUp || !mHost.raiseInAppKeyboard()) {
-            // Nothing raised (already up, or no in-app keyboard to raise): the palette alone.
-            palette.showHomeOverlay(true);
+            // Nothing raised (already up, or no in-app keyboard to raise): the palette alone,
+            // with the system keyboard when that is the one the launcher types with.
+            // Paired with a system keyboard it raised, the palette's close puts that away too.
+            boolean raisedSystem = !keyboardWasUp && raiseSystemImeForPalette();
+            palette.showHomeOverlay(!raisedSystem);
             return;
         }
         // A keyboard raised just now is laid out by the next frame; the palette sprouts from its
@@ -950,6 +953,28 @@ public final class SheetsController {
                 lowerHomePaletteKeyboard();
             }
         });
+    }
+
+    /** Whether the palette brought the system keyboard up, so its close puts it away again. */
+    private boolean mPaletteRaisedSystemIme;
+
+    /**
+     * Settings › Keyboard › On-screen keyboard = Android: the palette types through the system
+     * keyboard (text reaches it via {@link #handleCommandPaletteCodePoint}), so raise that one on
+     * the terminal view, which owns the input connection. A hardware keyboard needs none.
+     */
+    private boolean raiseSystemImeForPalette() {
+        com.termux.shared.termux.settings.preferences.TermuxAppSharedPreferences preferences =
+            mHost.preferences();
+        if (preferences == null || preferences.isInAppKeyboardEnabled()) return false;
+        if (mHost.activity().getResources().getConfiguration().keyboard
+            == android.content.res.Configuration.KEYBOARD_QWERTY) return false;
+        TerminalView view = mHost.terminalView();
+        if (view == null) return false;
+        mPaletteRaisedSystemIme = true;
+        mHost.onSystemImeRequested();
+        KeyboardUtils.showSoftKeyboard(mHost.activity(), view);
+        return true;
     }
 
     /** The app drawer, grown out of the pinned apps row wherever it lies, as the palette opens it. */
@@ -990,6 +1015,10 @@ public final class SheetsController {
 
     /** The keyboard the Home palette raised goes down with it. */
     public void lowerHomePaletteKeyboard() {
+        if (mPaletteRaisedSystemIme) {
+            mPaletteRaisedSystemIme = false;
+            KeyboardUtils.hideSoftKeyboard(mHost.activity(), mHost.terminalView());
+        }
         TermuxInAppKeyboard keyboard = mHost.inAppKeyboard();
         if (keyboard == null || !keyboard.isVisible()) return;
         keyboard.hide(
