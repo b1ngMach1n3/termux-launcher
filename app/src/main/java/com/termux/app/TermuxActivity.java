@@ -32819,6 +32819,11 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                 mPaneController.showWindow(w);
             }
         }
+        // Opened from another page (a Dashboard widget's button on Home): the wall goes to it.
+        if (focus && mPaneWallController != null
+                && currentWallPage() != com.termux.app.page.PageKind.TERMINAL) {
+            mPaneWallController.goTo(com.termux.app.page.PageKind.TERMINAL, isVisible());
+        }
         // Not shown at all when focus is false: like a window nobody has switched to yet, it
         // stays in the session's window list (so pane.list and the window strip see it) without
         // taking over the screen. Its shell is already running either way (seedWindowSize above).

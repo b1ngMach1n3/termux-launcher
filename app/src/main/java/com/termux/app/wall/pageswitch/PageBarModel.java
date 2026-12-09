@@ -220,7 +220,8 @@ public final class PageBarModel {
             boolean current = onPage && w == in.currentWindow;
             String name = in.windowNames.get(w);
             String plain = name == null || name.isEmpty() ? null : plainLabel(name);
-            out.add(new Entry(PageKind.TERMINAL, w + 1,
+            out.add(new Entry(PageKind.TERMINAL,
+                PageGlyphSlots.isClaudeName(plain) ? PageGlyphSlots.CLAUDE_NUMBER : w + 1,
                 label(in, PageKind.TERMINAL, w + 1, plain), current, w == in.currentWindow,
                 new Target(current ? Action.CLOSE
                     : Action.GO_TERMINAL, p.id, w)));
