@@ -104,7 +104,8 @@ final class GlassSheet extends FrameLayout {
         if (frost != null && !frost.isRecycled() && mScreenW > 0 && mScreenH > 0) {
             // The slice of the screen-covering still that lies under the sheet, as on the wall.
             getLocationOnScreen(mOnScreen);
-            float s = Math.max(frost.getWidth() / (float) mScreenW, frost.getHeight() / (float) mScreenH);
+            // Bitmap pixels per screen pixel when the picture covers the screen: the tighter side wins.
+            float s = Math.min(frost.getWidth() / (float) mScreenW, frost.getHeight() / (float) mScreenH);
             float ox = (frost.getWidth() - mScreenW * s) / 2f, oy = (frost.getHeight() - mScreenH * s) / 2f;
             mFrostSrc.set(Math.round(ox + mOnScreen[0] * s), Math.round(oy + mOnScreen[1] * s),
                 Math.round(ox + (mOnScreen[0] + getWidth()) * s), Math.round(oy + (mOnScreen[1] + getHeight()) * s));
