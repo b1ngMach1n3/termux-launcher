@@ -205,7 +205,8 @@ public final class LauncherImeService extends InputMethodService implements Typi
      */
     private void hideImeNavBar() {
         if (mSheet == null) return;
-        mSheet.post(() -> hideNavFrame(mSheet.getRootView()));
+        final GlassSheet sheet = mSheet;
+        sheet.post(() -> sheet.setNavHidden(hideNavFrame(sheet.getRootView())));
     }
 
     @Override

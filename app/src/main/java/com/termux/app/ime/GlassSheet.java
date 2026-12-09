@@ -24,13 +24,35 @@ final class GlassSheet extends FrameLayout {
         setWillNotDraw(false);
         // The glass runs on under the navigation bar; only the keys stop above it.
         setOnApplyWindowInsetsListener((v, insets) -> {
-            // Tappable only: in gesture navigation that is 0, so the keys reach the screen's edge.
-            int bottom = android.os.Build.VERSION.SDK_INT >= 30
+            // With the system's strip hidden the keys reach the screen's edge, as the launcher's
+            // own keyboard does; otherwise they stop above whatever can still be tapped there.
+            int bottom = mNavHidden ? 0 : android.os.Build.VERSION.SDK_INT >= 30
                 ? insets.getInsets(android.view.WindowInsets.Type.tappableElement()).bottom
                 : insets.getSystemWindowInsetBottom();
+            float corner = 0f;
+            if (bottom == 0 && android.os.Build.VERSION.SDK_INT >= 31) {
+                android.view.RoundedCorner rc =
+                    insets.getRoundedCorner(android.view.RoundedCorner.POSITION_BOTTOM_LEFT);
+                if (rc != null) corner = rc.getRadius();
+            }
             v.setPadding(0, 0, 0, bottom);
+            if (corner != mScreenCorner) {
+                mScreenCorner = corner;
+                rebuildOutline();
+                invalidate();
+            }
             return insets;
         });
+    }
+
+    private boolean mNavHidden;
+    /** The screen's own bottom corner, which the sheet and its keys follow when they reach it. */
+    private float mScreenCorner;
+
+    void setNavHidden(boolean hidden) {
+        if (mNavHidden == hidden) return;
+        mNavHidden = hidden;
+        requestApplyInsets();
     }
 
     private boolean mRounded = true;
@@ -38,7 +60,7 @@ final class GlassSheet extends FrameLayout {
     void setRounded(boolean rounded) {
         if (mRounded == rounded) return;
         mRounded = rounded;
-        onSizeChanged(getWidth(), getHeight(), getWidth(), getHeight());
+        rebuildOutline();
         invalidate();
     }
 
@@ -49,14 +71,32 @@ final class GlassSheet extends FrameLayout {
 
     @Override
     protected void onSizeChanged(int w, int h, int oldW, int oldH) {
-        mBounds.set(0, 0, w, h);
+        rebuildOutline();
+    }
+
+    private void rebuildOutline() {
+        mBounds.set(0, 0, getWidth(), getHeight());
         mOutline.reset();
         float r = mRounded ? mRadius : 0f;
-        mOutline.addRoundRect(mBounds, new float[] {r, r, r, r, 0, 0, 0, 0}, Path.Direction.CW);
+        float b = mScreenCorner;
+        mOutline.addRoundRect(mBounds, new float[] {r, r, r, r, b, b, b, b}, Path.Direction.CW);
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
         canvas.drawPath(mOutline, mGlass);
+    }
+
+    @Override
+    protected void dispatchDraw(Canvas canvas) {
+        // The keys are cut to the same outline, so the corner keys bend with the screen.
+        if (mScreenCorner <= 0f) {
+            super.dispatchDraw(canvas);
+            return;
+        }
+        int save = canvas.save();
+        canvas.clipPath(mOutline);
+        super.dispatchDraw(canvas);
+        canvas.restoreToCount(save);
     }
 }
