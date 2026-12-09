@@ -4,6 +4,7 @@ import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.inputmethodservice.InputMethodService;
@@ -23,6 +24,8 @@ import android.widget.Toast;
 import androidx.core.graphics.ColorUtils;
 
 import com.termux.app.chrome.GlassLook;
+import com.termux.app.chrome.WallpaperFrostStill;
+import com.termux.app.chrome.WallpaperPictureReader;
 import com.termux.app.terminal.inappkeyboard.InAppKeyboardColorScheme;
 import com.termux.app.terminal.inappkeyboard.InAppKeyboardLayoutSource;
 import com.termux.app.terminal.inappkeyboard.InAppKeyboardPaletteFactory;
@@ -204,8 +207,47 @@ public final class LauncherImeService extends InputMethodService implements Typi
         } else {
             window.setNavigationBarColor(ColorUtils.setAlphaComponent(bed, Math.max(alpha, 0xE0)));
         }
+        // The launcher's own picture on the wall: a blurred still of it, as the launcher's glass,
+        // and no window blur, which re-blurred the app behind for every key typed into it.
+        boolean still = WallpaperPictureReader.managedPictureOnScreen(this, mPreferences);
         if (Build.VERSION.SDK_INT >= 31)
-            window.setBackgroundBlurRadius(blurPx);
+            window.setBackgroundBlurRadius(still ? 0 : blurPx);
+        if (still) loadFrost(mPreferences.getInAppKeyboardBlurRadius(page));
+        else mSheet.setFrost(null, 0, 0);
+    }
+
+    /** The last still made, kept across views; rebuilt when the picture, blur or screen change. */
+    private static Bitmap sFrost;
+    private static String sFrostKey;
+
+    private void loadFrost(int blurDp) {
+        android.graphics.Rect screen = screenBounds();
+        int w = screen.width(), h = screen.height();
+        String key = WallpaperPictureReader.managedWallpaperExactFile(this).lastModified()
+            + "|" + blurDp + "|" + w + "x" + h;
+        final GlassSheet sheet = mSheet;
+        if (key.equals(sFrostKey) && sFrost != null) {
+            sheet.setFrost(sFrost, w, h);
+            return;
+        }
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            Bitmap frost = WallpaperFrostStill.blurred(app, w, h, blurDp);
+            sheet.post(() -> {
+                sFrost = frost;
+                sFrostKey = key;
+                if (sheet == mSheet) sheet.setFrost(frost, w, h);
+            });
+        }, "ime-frost").start();
+    }
+
+    private android.graphics.Rect screenBounds() {
+        android.view.WindowManager wm = getSystemService(android.view.WindowManager.class);
+        if (Build.VERSION.SDK_INT >= 30)
+            return wm.getMaximumWindowMetrics().getBounds();
+        android.util.DisplayMetrics m = new android.util.DisplayMetrics();
+        wm.getDefaultDisplay().getRealMetrics(m);
+        return new android.graphics.Rect(0, 0, m.widthPixels, m.heightPixels);
     }
 
     /**

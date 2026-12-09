@@ -1,9 +1,11 @@
 package com.termux.app.ime;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.widget.FrameLayout;
 
@@ -64,6 +66,20 @@ final class GlassSheet extends FrameLayout {
         invalidate();
     }
 
+    private Bitmap mFrost;
+    private int mScreenW, mScreenH;
+    private final Paint mFrostPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final Rect mFrostSrc = new Rect();
+    private final int[] mOnScreen = new int[2];
+
+    /** The blurred wallpaper still, cover-fit to a {@code screenW}x{@code screenH} screen; null for none. */
+    void setFrost(Bitmap frost, int screenW, int screenH) {
+        mFrost = frost;
+        mScreenW = screenW;
+        mScreenH = screenH;
+        invalidate();
+    }
+
     void setGlass(int argb) {
         mGlass.setColor(argb);
         invalidate();
@@ -84,6 +100,19 @@ final class GlassSheet extends FrameLayout {
 
     @Override
     protected void onDraw(Canvas canvas) {
+        Bitmap frost = mFrost;
+        if (frost != null && !frost.isRecycled() && mScreenW > 0 && mScreenH > 0) {
+            // The slice of the screen-covering still that lies under the sheet, as on the wall.
+            getLocationOnScreen(mOnScreen);
+            float s = Math.max(frost.getWidth() / (float) mScreenW, frost.getHeight() / (float) mScreenH);
+            float ox = (frost.getWidth() - mScreenW * s) / 2f, oy = (frost.getHeight() - mScreenH * s) / 2f;
+            mFrostSrc.set(Math.round(ox + mOnScreen[0] * s), Math.round(oy + mOnScreen[1] * s),
+                Math.round(ox + (mOnScreen[0] + getWidth()) * s), Math.round(oy + (mOnScreen[1] + getHeight()) * s));
+            int save = canvas.save();
+            canvas.clipPath(mOutline);
+            canvas.drawBitmap(frost, mFrostSrc, mBounds, mFrostPaint);
+            canvas.restoreToCount(save);
+        }
         canvas.drawPath(mOutline, mGlass);
     }
 
