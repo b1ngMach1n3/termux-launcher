@@ -243,6 +243,8 @@ public class KeyboardPreferencesFragment extends MaterialPreferenceFragment {
     }
 
     private void updateBuiltInKeyboardRows(boolean enabled) {
+        // The launcher's system keyboard (Launcher Keyboard) reads these same settings.
+        enabled = enabled || launcherImeIsDefault();
         Preference layout = findPreference("keyboard_layout");
         Preference feedback = findPreference("keyboard_feedback");
         for (String key : new String[] {"keyboard_sub_layout", "keyboard_sub_typing"}) {
@@ -254,6 +256,14 @@ public class KeyboardPreferencesFragment extends MaterialPreferenceFragment {
         if (look != null) look.setEnabled(enabled);
         if (layout != null) layout.setEnabled(enabled);
         if (feedback != null) feedback.setEnabled(enabled);
+    }
+
+    private boolean launcherImeIsDefault() {
+        Context context = getContext();
+        if (context == null) return false;
+        String ime = android.provider.Settings.Secure.getString(context.getContentResolver(),
+            android.provider.Settings.Secure.DEFAULT_INPUT_METHOD);
+        return ime != null && ime.startsWith(context.getPackageName() + "/");
     }
 
     @Override

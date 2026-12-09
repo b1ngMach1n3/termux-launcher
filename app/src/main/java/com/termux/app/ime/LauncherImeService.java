@@ -62,8 +62,16 @@ public final class LauncherImeService extends InputMethodService implements Typi
     /** What the view was built from; a change rebuilds it on the next show. */
     private String mBuiltFrom;
 
-    private final ClipboardManager.OnPrimaryClipChangedListener mClipListener =
-        this::updatePasteIcon;
+    private final ClipboardManager.OnPrimaryClipChangedListener mClipListener = () -> {
+        updatePasteIcon();
+        // The default keyboard may read the clipboard: every copy joins the launcher's history.
+        CharSequence text = clipboardText();
+        if (text != null)
+            com.termux.app.terminal.ClipboardHistory.get(this).record(text.toString());
+    };
+    private com.termux.app.terminal.inappkeyboard.ClipboardPanelView mClipPanel;
+    private Theme.Palette mPalette;
+    private int mGlassArgb;
 
     @Override
     public void onCreate() {
@@ -94,6 +102,7 @@ public final class LauncherImeService extends InputMethodService implements Typi
         builder.symbolIcons = new KeyboardSymbolIcons(this);
 
         Theme.Palette palette = palette();
+        mPalette = palette;
         mKeys = new Keyboard2View(this, builder.build(), palette);
         float density = getResources().getDisplayMetrics().density;
         mKeys.setHeightScale(mPreferences.getInAppKeyboardHeightScale());
@@ -113,6 +122,7 @@ public final class LauncherImeService extends InputMethodService implements Typi
         mNumberLayout = bundled(juloo.keyboard2.R.xml.numeric);
         mKeys.setKeyboard(mTextLayout);
 
+        mClipPanel = null;
         mSheet = new GlassSheet(this);
         mSheet.addView(mKeys, new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
@@ -179,6 +189,7 @@ public final class LauncherImeService extends InputMethodService implements Typi
         int alpha = Math.round(255 * Math.max(0, Math.min(100, opacity)) / 100f);
         float density = getResources().getDisplayMetrics().density;
         int blurPx = Math.round(mPreferences.getInAppKeyboardBlurRadius(page) * density);
+        mGlassArgb = bed;
         mSheet.setGlass(ColorUtils.setAlphaComponent(bed, alpha));
 
         Window window = getWindow().getWindow();
@@ -300,6 +311,7 @@ public final class LauncherImeService extends InputMethodService implements Typi
             case SWITCH_TEXT:
             case SWITCH_BACK_EMOJI:
             case SWITCH_BACK_CLIPBOARD:
+                hideClipboardPanel();
                 mKeys.setKeyboard(mTextLayout);
                 break;
             case SWITCH_NUMERIC:
@@ -312,8 +324,10 @@ public final class LauncherImeService extends InputMethodService implements Typi
                 mKeys.setShiftLocked(true);
                 break;
             case SWITCH_CLIPBOARD:
-                // The launcher's clipboard history panel lives in its own window: paste instead.
-                mTypist.editing(KeyValue.Editing.PASTE);
+                showClipboardPanel();
+                break;
+            case CONFIG:
+                openKeyboardSettings();
                 break;
             case ACTION:
                 mTypist.editorAction();
@@ -333,6 +347,47 @@ public final class LauncherImeService extends InputMethodService implements Typi
                 inputMethods().showInputMethodPicker();
                 break;
         }
+    }
+
+    /** The launcher's clipboard history, laid over the keys as the in-app keyboard shows it. */
+    private void showClipboardPanel() {
+        if (mSheet == null || mKeys == null || mClipPanel != null) return;
+        // In the keyboard's own colours: its glass, made opaque, and its key labels.
+        com.termux.app.terminal.inappkeyboard.ClipboardPanelView.Palette colors =
+            new com.termux.app.terminal.inappkeyboard.ClipboardPanelView.Palette(
+                ColorUtils.setAlphaComponent(mGlassArgb, 255), mPalette.labelColor,
+                mPalette.subLabelColor, mPalette.actionKeyBackground);
+        mClipPanel = new com.termux.app.terminal.inappkeyboard.ClipboardPanelView(this, colors,
+            false, new com.termux.app.terminal.inappkeyboard.ClipboardPanelView.Listener() {
+                @Override public void onPasteRequested(@androidx.annotation.NonNull String text) {
+                    InputConnection conn = getCurrentInputConnection();
+                    if (conn != null) conn.commitText(text, 1);
+                    hideClipboardPanel();
+                }
+                @Override public void onCloseRequested() {
+                    hideClipboardPanel();
+                }
+            });
+        mClipPanel.bind(com.termux.app.terminal.ClipboardHistory.get(this));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, mKeys.getHeight());
+        mSheet.addView(mClipPanel, lp);
+    }
+
+    private void hideClipboardPanel() {
+        if (mClipPanel == null) return;
+        if (mSheet != null) mSheet.removeView(mClipPanel);
+        mClipPanel = null;
+    }
+
+    /** The gear: the launcher's Keyboard settings, which the system keyboard reads too. */
+    private void openKeyboardSettings() {
+        android.content.Intent intent = com.termux.app.activities.SettingsActivity.createFragmentIntent(
+            this, com.termux.app.fragments.settings.termux.KeyboardPreferencesFragment.class,
+            com.termux.R.string.termux_keyboard_preferences_title);
+        intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+        requestHideSelf(0);
+        startActivity(intent);
     }
 
     @Override
