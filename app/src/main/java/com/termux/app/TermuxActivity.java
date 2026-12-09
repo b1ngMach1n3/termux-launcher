@@ -27311,6 +27311,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         mSettledWallPage = page;
         settlePlaceChrome(page);
         restoreInAppKeyboardTypingClaim();
+        if (page == com.termux.app.page.PageKind.HOME) lowerKeyboardOnDashboard();
         com.termux.app.terminal.extrakeys.HomePillFlightPlan.Flight flight = flights == null
             ? com.termux.app.terminal.extrakeys.HomePillFlightPlan.Flight.NONE
             : com.termux.app.terminal.extrakeys.HomePillFlightPlan.decide(placeBefore, page,
@@ -30351,6 +30352,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                 // The user's swipe inside the Home run: the wall steps onto that page's cell.
                 @Override public void onHomePageTurnedByUser() {
                     if (mPaneWallController != null) mPaneWallController.onHomePageTurned();
+                    lowerKeyboardOnDashboard();
                 }
                 @Override public void onWidgetPageRendered() {
                     refreshPageGlyphs();
@@ -32852,6 +32854,35 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         return true;
     }
 
+    /**
+     * Whether the Home page in front holds a Terminal widget with Dashboard on: that page is
+     * looked at, never typed into, so the keyboard goes down as it lands.
+     */
+    private boolean isDashboardHomeFront() {
+        if (mWidgetHostController == null || mWidgetPaneController == null) return false;
+        int page = mWidgetPaneController.homePageIndex();
+        for (com.termux.app.launcher.widget.LauncherWidgetRecord record
+                : mWidgetHostController.repository().records()) {
+            if (record.page == page && com.termux.app.launcher.widget.builtin.BuiltinWidgetKind
+                    .TERMINAL.id.equals(record.builtinKind)
+                && com.termux.app.launcher.widget.builtin.TerminalWidgetPolicy
+                    .isDashboard(record.sizeOptions())) return true;
+        }
+        return false;
+    }
+
+    /** The keyboard, the launcher's and the phone's, goes down when a Dashboard page is in front. */
+    private void lowerKeyboardOnDashboard() {
+        if (!isDashboardHomeFront()) return;
+        if (mInAppKeyboard != null && mInAppKeyboard.isEnabled()) {
+            mInAppKeyboard.hide(com.termux.app.terminal.inappkeyboard.TermuxInAppKeyboard.HideReason.TOOL);
+        }
+        View focused = getCurrentFocus();
+        android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager)
+            getSystemService(INPUT_METHOD_SERVICE);
+        if (focused != null && imm != null) imm.hideSoftInputFromWindow(focused.getWindowToken(), 0);
+    }
+
     @Nullable TerminalSession createShellForCwd(@Nullable String cwd, @Nullable String sessionName) {
         return createShellRunning(null, null, cwd, sessionName);
     }
@@ -34418,7 +34449,13 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         }
 
         @Override public boolean selectWindow(int index) {
-            return TermuxActivity.this.selectWindow(index);
+            if (!TermuxActivity.this.selectWindow(index)) return false;
+            // Asked for from another page (a Dashboard widget's button on Home): the wall goes there.
+            if (mPaneWallController != null
+                    && currentWallPage() != com.termux.app.page.PageKind.TERMINAL) {
+                mPaneWallController.goTo(com.termux.app.page.PageKind.TERMINAL, isVisible());
+            }
+            return true;
         }
 
         @Override public boolean moveWindow(int from, int to) {
