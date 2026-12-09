@@ -204,10 +204,8 @@ public final class LauncherImeService extends InputMethodService implements Typi
      * if a later Android renames it, the strip simply shows again.
      */
     private void hideImeNavBar() {
-        Window window = getWindow().getWindow();
-        if (window == null) return;
-        View decor = window.getDecorView();
-        decor.post(() -> hideNavFrame(decor));
+        if (mSheet == null) return;
+        mSheet.post(() -> hideNavFrame(mSheet.getRootView()));
     }
 
     @Override
