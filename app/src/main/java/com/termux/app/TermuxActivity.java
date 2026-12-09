@@ -32859,9 +32859,11 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         String name = com.termux.app.launcher.widget.builtin.TerminalWidgetPolicy.DASHBOARD_SHELL;
         java.io.File script = new java.io.File(
             com.termux.shared.termux.TermuxConstants.TERMUX_HOME_DIR_PATH, ".termux/dashboard");
-        if (!script.isFile()) return createShellForCwd(cwd, name);
-        return createShellRunning(com.termux.shared.termux.TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH
-            + "/bash", new String[]{script.getAbsolutePath()}, cwd, name);
+        java.io.File bash = new java.io.File(
+            com.termux.shared.termux.TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH, "bash");
+        if (!script.isFile() || !bash.canExecute()) return createShellForCwd(cwd, name);
+        return createShellRunning(bash.getAbsolutePath(), new String[]{script.getAbsolutePath()},
+            cwd, name);
     }
 
     /** A new shell running {@code executable} (null: the login shell), within the terminal limit. */
