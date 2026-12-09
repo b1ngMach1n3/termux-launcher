@@ -127,7 +127,16 @@ public final class LauncherImeService extends InputMethodService implements Typi
 
         mClipPanel = null;
         mSheet = new GlassSheet(this);
-        mSheet.addView(mKeys, new FrameLayout.LayoutParams(
+        // Suggested words ride on the same glass, over the keys, while typing in other apps.
+        mStrip = new SuggestionStrip(this, palette.labelColor, this::pickSuggestion);
+        mStrip.setVisibility(View.GONE);
+        android.widget.LinearLayout column = new android.widget.LinearLayout(this);
+        column.setOrientation(android.widget.LinearLayout.VERTICAL);
+        column.addView(mStrip);
+        column.addView(mKeys, new android.widget.LinearLayout.LayoutParams(
+            android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT));
+        mSheet.addView(column, new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
         applyGlass(palette);
         return mSheet;
@@ -314,6 +323,55 @@ public final class LauncherImeService extends InputMethodService implements Typi
         if (!restarting)
             mKeys.setKeyboard(number ? mNumberLayout : mTextLayout);
         updatePasteIcon();
+        int variation = info.inputType & InputType.TYPE_MASK_VARIATION;
+        mSuggest = type == InputType.TYPE_CLASS_TEXT
+            && !getPackageName().equals(info.packageName)
+            && variation != InputType.TYPE_TEXT_VARIATION_PASSWORD
+            && variation != InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            && variation != InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
+            && (info.inputType & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) == 0;
+        mStrip.setVisibility(mSuggest ? View.VISIBLE : View.GONE);
+        refreshSuggestions();
+    }
+
+    private SuggestionStrip mStrip;
+    private boolean mSuggest;
+    /** The word right before the cursor that the strip's words would replace. */
+    private String mTyped = "";
+
+    @Override
+    public void onUpdateSelection(int oldSelStart, int oldSelEnd, int newSelStart, int newSelEnd,
+                                  int candidatesStart, int candidatesEnd) {
+        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd,
+            candidatesStart, candidatesEnd);
+        refreshSuggestions();
+    }
+
+    private void refreshSuggestions() {
+        if (!mSuggest || mStrip == null) return;
+        InputConnection conn = getCurrentInputConnection();
+        CharSequence before = conn == null ? null : conn.getTextBeforeCursor(48, 0);
+        mTyped = trailingWord(before);
+        juloo.cdict.Cdict dict = WordSuggestions.dictionary(this, this::refreshSuggestions);
+        mStrip.show(WordSuggestions.suggest(dict, mTyped));
+    }
+
+    /** The letters (and apostrophes) that end {@code text}: the word the cursor sits after. */
+    static String trailingWord(CharSequence text) {
+        if (text == null) return "";
+        int i = text.length();
+        while (i > 0 && (Character.isLetter(text.charAt(i - 1)) || text.charAt(i - 1) == '\''))
+            i--;
+        return text.subSequence(i, text.length()).toString();
+    }
+
+    private void pickSuggestion(String word) {
+        InputConnection conn = getCurrentInputConnection();
+        if (conn == null) return;
+        conn.beginBatchEdit();
+        conn.deleteSurroundingText(mTyped.length(), 0);
+        conn.commitText(word + " ", 1);
+        conn.endBatchEdit();
     }
 
     @Override
@@ -413,6 +471,7 @@ public final class LauncherImeService extends InputMethodService implements Typi
         mClipPanel.bind(com.termux.app.terminal.ClipboardHistory.get(this));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, mKeys.getHeight());
+        lp.gravity = android.view.Gravity.BOTTOM;
         mSheet.addView(mClipPanel, lp);
     }
 

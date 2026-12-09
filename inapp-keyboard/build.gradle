@@ -15,10 +15,21 @@ android {
     }
     namespace 'juloo.keyboard2'
     compileSdk project.properties.compileSdkVersion.toInteger()
+    ndkVersion = System.getenv("JITPACK_NDK_VERSION") ?: project.properties.ndkVersion
 
     defaultConfig {
         minSdk project.properties.minSdkVersion.toInteger()
         consumerProguardFiles 'consumer-rules.pro'
+        ndk {
+            abiFilters 'x86_64', 'armeabi-v7a', 'arm64-v8a'
+        }
+    }
+
+    // cdict, the word-suggestion dictionary engine (src/main/jni).
+    externalNativeBuild {
+        ndkBuild {
+            path "src/main/jni/Android.mk"
+        }
     }
 
     compileOptions {
