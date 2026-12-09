@@ -218,9 +218,14 @@ public final class LauncherImeService extends InputMethodService implements Typi
         }
         // The launcher's own picture on the wall: a blurred still of it, as the launcher's glass,
         // and no window blur, which re-blurred the app behind for every key typed into it.
-        boolean still = WallpaperPictureReader.managedPictureOnScreen(this, mPreferences);
+        // Glass in other apps (Keyboard settings): wallpaper still, plain see-through, or live blur.
+        String mode = ImeGlassMode.get(this);
+        boolean still = ImeGlassMode.WALLPAPER.equals(mode)
+            && WallpaperPictureReader.managedPictureOnScreen(this, mPreferences);
+        boolean live = ImeGlassMode.LIVE_BLUR.equals(mode)
+            || (ImeGlassMode.WALLPAPER.equals(mode) && !still);
         if (Build.VERSION.SDK_INT >= 31)
-            window.setBackgroundBlurRadius(still ? 0 : blurPx);
+            window.setBackgroundBlurRadius(live ? blurPx : 0);
         if (still) loadFrost(mPreferences.getInAppKeyboardBlurRadius(page));
         else mSheet.setFrost(null, 0, 0);
     }
@@ -301,6 +306,7 @@ public final class LauncherImeService extends InputMethodService implements Typi
             + '|' + mPreferences.getInAppKeyboardBlurRadius(page) + '|' + GlassLook.of(mPreferences).hashCode()
             + '|' + InAppKeyboardPaletteFactory.signature(this)
             // A new picture on the wall makes a new still under the keys.
+            + '|' + ImeGlassMode.get(this)
             + '|' + WallpaperPictureReader.managedPictureOnScreen(this, mPreferences)
             + WallpaperPictureReader.managedWallpaperExactFile(this).lastModified()
             + '|' + mPreferences.isInAppKeyboardHapticsEnabled() + mPreferences.isAppHapticsEnabled()

@@ -575,6 +575,9 @@ class KeyboardPreferencesDataStore extends PreferenceDataStore {
             case "in_app_keyboard_theme":
                 mPreferences.setInAppKeyboardTheme(value);
                 break;
+            case com.termux.app.ime.ImeGlassMode.KEY:
+                com.termux.app.ime.ImeGlassMode.set(mContext, value);
+                break;
 
             case "keyboard_voice_engine":
                 mPreferences.setInAppKeyboardVoiceEngine(value);
@@ -629,6 +632,8 @@ class KeyboardPreferencesDataStore extends PreferenceDataStore {
                 return mPreferences.isSoftKeyboardEnabled() ? "android" : "none";
             case "in_app_keyboard_theme":
                 return mPreferences.getInAppKeyboardTheme();
+            case com.termux.app.ime.ImeGlassMode.KEY:
+                return com.termux.app.ime.ImeGlassMode.get(mContext);
 
             case "keyboard_voice_engine":
                 // Never picked: show what the voice key will use (on-device once a speech model is in).
