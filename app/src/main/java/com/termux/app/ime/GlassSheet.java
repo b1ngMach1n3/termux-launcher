@@ -22,6 +22,14 @@ final class GlassSheet extends FrameLayout {
         mRadius = TERMUX_APP.DEFAULT_ROUNDED_SURFACE_CORNER_RADIUS_DP
             * context.getResources().getDisplayMetrics().density;
         setWillNotDraw(false);
+        // The glass runs on under the navigation bar; only the keys stop above it.
+        setOnApplyWindowInsetsListener((v, insets) -> {
+            int bottom = android.os.Build.VERSION.SDK_INT >= 30
+                ? insets.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom
+                : insets.getSystemWindowInsetBottom();
+            v.setPadding(0, 0, 0, bottom);
+            return insets;
+        });
     }
 
     void setGlass(int argb) {

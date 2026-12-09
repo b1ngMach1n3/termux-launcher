@@ -185,7 +185,14 @@ public final class LauncherImeService extends InputMethodService implements Typi
         if (window == null)
             return;
         window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-        window.setNavigationBarColor(ColorUtils.setAlphaComponent(bed, Math.max(alpha, 0xE0)));
+        if (Build.VERSION.SDK_INT >= 30) {
+            // Edge to edge: the sheet's glass fills the navigation bar, so no band sits under it.
+            window.setDecorFitsSystemWindows(false);
+            window.setNavigationBarColor(Color.TRANSPARENT);
+            if (Build.VERSION.SDK_INT >= 29) window.setNavigationBarContrastEnforced(false);
+        } else {
+            window.setNavigationBarColor(ColorUtils.setAlphaComponent(bed, Math.max(alpha, 0xE0)));
+        }
         if (Build.VERSION.SDK_INT >= 31)
             window.setBackgroundBlurRadius(blurPx);
     }
