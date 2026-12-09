@@ -197,6 +197,38 @@ public final class LauncherImeService extends InputMethodService implements Typi
             window.setBackgroundBlurRadius(blurPx);
     }
 
+    /**
+     * Hides the strip Android draws under a keyboard in gesture navigation (the hide chevron and
+     * the switcher globe); both live on the keyboard's own keys instead.
+     * shortcut: finds the framework's NavigationBarFrame by class name, no public API exists;
+     * if a later Android renames it, the strip simply shows again.
+     */
+    private void hideImeNavBar() {
+        Window window = getWindow().getWindow();
+        if (window == null) return;
+        View decor = window.getDecorView();
+        decor.post(() -> hideNavFrame(decor));
+    }
+
+    @Override
+    public void onWindowShown() {
+        super.onWindowShown();
+        hideImeNavBar();
+    }
+
+    private static boolean hideNavFrame(View view) {
+        if (view.getClass().getName().endsWith("NavigationBarFrame")) {
+            view.setVisibility(View.GONE);
+            return true;
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++)
+                if (hideNavFrame(group.getChildAt(i))) return true;
+        }
+        return false;
+    }
+
     /** Everything the view is built from, so a settings change in the launcher shows next time. */
     private String settingsSignature() {
         int page = TermuxAppSharedPreferences.terminalPageId();
@@ -221,6 +253,9 @@ public final class LauncherImeService extends InputMethodService implements Typi
             // Settings moved in the launcher since the view was built: build it again.
             setInputView(onCreateInputView());
         }
+        // Square under the launcher's own extra-keys bar so the two read as one surface.
+        mSheet.setRounded(!getPackageName().equals(info.packageName));
+        hideImeNavBar();
         int type = info.inputType & InputType.TYPE_MASK_CLASS;
         boolean number = type == InputType.TYPE_CLASS_NUMBER || type == InputType.TYPE_CLASS_PHONE
             || type == InputType.TYPE_CLASS_DATETIME;

@@ -24,12 +24,22 @@ final class GlassSheet extends FrameLayout {
         setWillNotDraw(false);
         // The glass runs on under the navigation bar; only the keys stop above it.
         setOnApplyWindowInsetsListener((v, insets) -> {
+            // Tappable only: in gesture navigation that is 0, so the keys reach the screen's edge.
             int bottom = android.os.Build.VERSION.SDK_INT >= 30
-                ? insets.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom
+                ? insets.getInsets(android.view.WindowInsets.Type.tappableElement()).bottom
                 : insets.getSystemWindowInsetBottom();
             v.setPadding(0, 0, 0, bottom);
             return insets;
         });
+    }
+
+    private boolean mRounded = true;
+
+    void setRounded(boolean rounded) {
+        if (mRounded == rounded) return;
+        mRounded = rounded;
+        onSizeChanged(getWidth(), getHeight(), getWidth(), getHeight());
+        invalidate();
     }
 
     void setGlass(int argb) {
@@ -41,8 +51,8 @@ final class GlassSheet extends FrameLayout {
     protected void onSizeChanged(int w, int h, int oldW, int oldH) {
         mBounds.set(0, 0, w, h);
         mOutline.reset();
-        mOutline.addRoundRect(mBounds,
-            new float[] {mRadius, mRadius, mRadius, mRadius, 0, 0, 0, 0}, Path.Direction.CW);
+        float r = mRounded ? mRadius : 0f;
+        mOutline.addRoundRect(mBounds, new float[] {r, r, r, r, 0, 0, 0, 0}, Path.Direction.CW);
     }
 
     @Override
