@@ -300,6 +300,9 @@ public final class LauncherImeService extends InputMethodService implements Typi
             + '|' + mPreferences.getTextSizeScale() + '|' + mPreferences.getInAppKeyboardBackgroundOpacity(page)
             + '|' + mPreferences.getInAppKeyboardBlurRadius(page) + '|' + GlassLook.of(mPreferences).hashCode()
             + '|' + InAppKeyboardPaletteFactory.signature(this)
+            // A new picture on the wall makes a new still under the keys.
+            + '|' + WallpaperPictureReader.managedPictureOnScreen(this, mPreferences)
+            + WallpaperPictureReader.managedWallpaperExactFile(this).lastModified()
             + '|' + mPreferences.isInAppKeyboardHapticsEnabled() + mPreferences.isAppHapticsEnabled()
             + mPreferences.isInAppKeyboardKeySoundEnabled();
     }
