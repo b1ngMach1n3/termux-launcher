@@ -973,7 +973,18 @@ public final class SheetsController {
         if (view == null) return false;
         mPaletteRaisedSystemIme = true;
         mHost.onSystemImeRequested();
-        KeyboardUtils.showSoftKeyboard(mHost.activity(), view);
+        // Off the Terminal nothing holds focus, so the keyboard would type into nothing. The
+        // terminal's input connection hands every code point to the open palette first.
+        view.requestFocus();
+        view.post(() -> {
+            android.view.inputmethod.InputMethodManager imm =
+                (android.view.inputmethod.InputMethodManager) mHost.activity()
+                    .getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.restartInput(view);
+                imm.showSoftInput(view, 0);
+            }
+        });
         return true;
     }
 
