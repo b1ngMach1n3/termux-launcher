@@ -184,7 +184,9 @@ public final class PageBarModel {
                 case HOME:
                     home++;
                     if (in.homeOffered) {
-                        out.add(entry(in, p, home, onPage, false, pageTarget(p.id, onPage)));
+                        out.add(entry(in, p, PageGlyphSlots.isDashboardName(p.name)
+                            ? PageGlyphSlots.DASHBOARD_NUMBER : home, onPage, false,
+                            pageTarget(p.id, onPage)));
                     }
                     break;
                 case DISPLAY:

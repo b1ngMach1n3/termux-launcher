@@ -31,6 +31,24 @@ public final class PageGlyphSlots {
         + " Q4 21 4 17.5 V10.5 Q4 7 7.5 7 Z M2 12 V16 M22 12 V16 M12 5 V7";
     static final String ASSISTANT_DOT = "M10.5 3 A1.5 1.5 0 1 0 13.5 3 A1.5 1.5 0 1 0 10.5 3 Z";
 
+    /**
+     * A Home page named "Dashboard" draws as a gauge: half a dial, its needle and hub. Its
+     * entries carry {@link #DASHBOARD_NUMBER} in place of the page's number.
+     */
+    public static final int DASHBOARD_NUMBER = 1_000_000;
+    static final String DASHBOARD_OUTLINE = "M3 16.5 A9 9 0 0 1 21 16.5 Z M12 16.5 L16 11";
+    static final String DASHBOARD_DOT = "M10.4 16.5 A1.6 1.6 0 1 0 13.6 16.5 A1.6 1.6 0 1 0 10.4 16.5 Z";
+
+    /** Whether a glyph of {@code kind} carrying {@code number} is the Dashboard's gauge. */
+    public static boolean isDashboard(@NonNull PageKind kind, int number) {
+        return kind == PageKind.HOME && number == DASHBOARD_NUMBER;
+    }
+
+    /** Whether a page's own name makes its Home glyph the Dashboard's gauge. */
+    public static boolean isDashboardName(@Nullable String name) {
+        return name != null && name.trim().equalsIgnoreCase("Dashboard");
+    }
+
     /** Air between a number's ink and the nearest stroke's edge, in units. */
     static final float NUMBER_AIR = 2f;
     /**

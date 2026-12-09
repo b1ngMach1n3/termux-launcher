@@ -39,6 +39,14 @@ public final class TerminalWidgetView extends BuiltinWidgetView implements Hoste
         super(context, BuiltinWidgetKind.TERMINAL, services, style);
     }
 
+    /** The Dashboard switch ({@link TerminalWidgetPolicy#KEY_DASHBOARD}). */
+    @NonNull @Override public java.util.List<ConfigField> configFields() {
+        return java.util.Collections.singletonList(ConfigField.toggle(
+            TerminalWidgetPolicy.KEY_DASHBOARD,
+            getContext().getString(R.string.bw_terminal_dashboard), false)
+            .withSummary(getContext().getString(R.string.bw_terminal_dashboard_summary)));
+    }
+
     @Override protected boolean zoomsToFill(@NonNull BuiltinWidgetSpan span) { return false; }
 
     /** One layout for every size: a resize is the terminal's new size, not a new card. */

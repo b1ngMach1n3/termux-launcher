@@ -34,7 +34,31 @@ public final class TerminalWidgetPolicy {
     /** {@link #KEY_ENDED}'s value while set. */
     public static final String ENDED = "1";
 
+    /**
+     * The Dashboard switch, a setting (not state): the widget runs {@code ~/.termux/dashboard}
+     * (a login shell while there is none), a tap never brings the keyboard up, and a shell that
+     * ends starts again by itself.
+     */
+    public static final String KEY_DASHBOARD = "dashboard";
+    /** The name a Dashboard widget's shell carries; a tap reads it to leave the keyboard down. */
+    public static final String DASHBOARD_SHELL = "dashboard";
+
     private TerminalWidgetPolicy() {}
+
+    /** Whether a record's settings turn the Dashboard switch on. */
+    public static boolean isDashboard(@Nullable Bundle config) {
+        return config != null && BuiltinWidgetView.ConfigField.ON.equals(config.getString(KEY_DASHBOARD));
+    }
+
+    /** Whether {@code shell} is a Dashboard widget's: taps on it leave the keyboard down. */
+    public static boolean isDashboardShell(@Nullable String shellName) {
+        return DASHBOARD_SHELL.equals(shellName);
+    }
+
+    /** Whether a running shell suits its widget: a Dashboard's shell for a Dashboard, else not one. */
+    public static boolean fits(@Nullable String shellName, boolean dashboard) {
+        return isDashboardShell(shellName) == dashboard;
+    }
 
     /** What a widget coming on screen shows. */
     public enum Start {

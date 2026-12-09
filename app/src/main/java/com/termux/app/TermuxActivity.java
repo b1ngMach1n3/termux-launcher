@@ -32848,6 +32848,25 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     }
 
     @Nullable TerminalSession createShellForCwd(@Nullable String cwd, @Nullable String sessionName) {
+        return createShellRunning(null, null, cwd, sessionName);
+    }
+
+    /**
+     * A Dashboard widget's shell: {@code bash ~/.termux/dashboard} when that file exists, else a
+     * login shell; named {@link com.termux.app.launcher.widget.builtin.TerminalWidgetPolicy#DASHBOARD_SHELL}.
+     */
+    @Nullable TerminalSession createDashboardShell(@Nullable String cwd) {
+        String name = com.termux.app.launcher.widget.builtin.TerminalWidgetPolicy.DASHBOARD_SHELL;
+        java.io.File script = new java.io.File(
+            com.termux.shared.termux.TermuxConstants.TERMUX_HOME_DIR_PATH, ".termux/dashboard");
+        if (!script.isFile()) return createShellForCwd(cwd, name);
+        return createShellRunning(com.termux.shared.termux.TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH
+            + "/bash", new String[]{script.getAbsolutePath()}, cwd, name);
+    }
+
+    /** A new shell running {@code executable} (null: the login shell), within the terminal limit. */
+    @Nullable private TerminalSession createShellRunning(@Nullable String executable,
+            @Nullable String[] arguments, @Nullable String cwd, @Nullable String sessionName) {
         if (mTermuxService == null) return null;
         if (mTermuxService.getTermuxSessionsSize()
                 >= com.termux.app.terminal.TermuxTerminalSessionActivityClient.MAX_SESSIONS) {
@@ -32857,7 +32876,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         }
         if (cwd == null) cwd = getProperties().getDefaultWorkingDirectory();
         com.termux.shared.termux.shell.command.runner.terminal.TermuxSession created =
-            mTermuxService.createTermuxSession(null, null, null, cwd, false, sessionName);
+            mTermuxService.createTermuxSession(executable, arguments, null, cwd, false, sessionName);
         return created == null ? null : created.getTerminalSession();
     }
 
@@ -33507,6 +33526,10 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         @Override @Nullable public TerminalSession createShell(@Nullable String cwd) {
             return createShellForCwd(cwd, null);
+        }
+
+        @Override @Nullable public TerminalSession createDashboardShell(@Nullable String cwd) {
+            return TermuxActivity.this.createDashboardShell(cwd);
         }
 
         @Override public void killShell(@NonNull TerminalSession shell) {

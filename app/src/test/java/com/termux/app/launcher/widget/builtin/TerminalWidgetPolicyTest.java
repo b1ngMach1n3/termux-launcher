@@ -115,4 +115,17 @@ public class TerminalWidgetPolicyTest {
         assertFalse("an idle shell goes at once", TerminalWidgetPolicy.removalAsks(true));
         assertFalse("unknown does not ask", TerminalWidgetPolicy.removalAsks(null));
     }
+
+    @Test
+    public void aDashboardWidgetKeepsOnlyADashboardShell() {
+        Bundle config = new Bundle();
+        assertFalse(TerminalWidgetPolicy.isDashboard(config));
+        config.putString(TerminalWidgetPolicy.KEY_DASHBOARD, BuiltinWidgetView.ConfigField.ON);
+        assertTrue(TerminalWidgetPolicy.isDashboard(config));
+        assertTrue(TerminalWidgetPolicy.fits(TerminalWidgetPolicy.DASHBOARD_SHELL, true));
+        assertFalse("a login shell is replaced", TerminalWidgetPolicy.fits(null, true));
+        assertFalse("switched off, the dashboard goes", TerminalWidgetPolicy.fits("dashboard", false));
+        assertTrue(TerminalWidgetPolicy.fits(null, false));
+        assertFalse(TerminalWidgetPolicy.isDashboard(null));
+    }
 }

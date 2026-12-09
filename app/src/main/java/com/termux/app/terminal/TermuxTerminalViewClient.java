@@ -323,6 +323,7 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
         TerminalSession session = mHost.currentSession();
         TerminalEmulator term = session == null ? null : session.getEmulator();
         if (term == null) return;
+        if (isDashboardTap(session)) return;
         if (!term.isMouseTrackingActive() && !e.isFromSource(InputDevice.SOURCE_MOUSE)) {
             // Switched off, a tap is only a tap: the keyboard waits for its own key.
             if (isKeyboardTurnedOff()) return;
@@ -354,7 +355,14 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
      */
     @Override
     public void onMouseTrackingTap(MotionEvent e) {
+        if (isDashboardTap(mHost.currentSession())) return;
         if (isInAppKeyboardEnabled() && !isKeyboardTurnedOff()) showInAppKeyboardForTap();
+    }
+
+    /** A Dashboard widget's shell takes taps as clicks only: the keyboard stays down. */
+    private static boolean isDashboardTap(@androidx.annotation.Nullable TerminalSession session) {
+        return session != null && com.termux.app.launcher.widget.builtin.TerminalWidgetPolicy
+            .isDashboardShell(session.mSessionName);
     }
 
     private void showInAppKeyboardForTap() {
