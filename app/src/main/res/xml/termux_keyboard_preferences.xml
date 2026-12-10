@@ -57,6 +57,13 @@
             app:fragment="com.termux.app.fragments.settings.termux.KeyboardColorSchemeFragment"
             app:summary="@string/keyboard_theme_summary"
             app:title="@string/keyboard_theme_title" />
+        <!-- The Android keyboard's glass outside the launcher (LauncherImeService). -->
+        <com.termux.app.fragments.settings.SegmentedPillPreference
+            app:key="keyboard_glass_other_apps"
+            app:title="@string/settings_keyboard_glass_other_apps_title"
+            app:entries="@array/settings_keyboard_glass_other_apps_entries"
+            app:entryValues="@array/settings_keyboard_glass_other_apps_values"
+            app:defaultValue="wallpaper" />
     </PreferenceCategory>
 
     <PreferenceCategory app:key="keyboard_hardware">

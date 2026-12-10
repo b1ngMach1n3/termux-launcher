@@ -645,6 +645,10 @@
     <string name="settings_keyboard_input_built_in">Built-in</string>
     <string name="settings_keyboard_input_android">Android</string>
     <string name="settings_keyboard_input_none">Off</string>
+    <string name="settings_keyboard_glass_other_apps_title">Glass in other apps</string>
+    <string name="settings_keyboard_glass_wallpaper">Wallpaper</string>
+    <string name="settings_keyboard_glass_see_through">See-through</string>
+    <string name="settings_keyboard_glass_live_blur">Live blur</string>
     <string name="settings_hide_keyboard_hardware_title">Hide on-screen keyboard</string>
     <string name="settings_hide_keyboard_hardware_summary">While a hardware keyboard is connected.</string>
     <string name="settings_pass_ctrl_space_title">Android language shortcut</string>
