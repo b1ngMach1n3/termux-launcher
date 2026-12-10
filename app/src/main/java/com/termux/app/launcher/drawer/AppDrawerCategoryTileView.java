@@ -107,7 +107,7 @@ public final class AppDrawerCategoryTileView extends ViewGroup {
         }
         heading = new TextView(context);
         heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, HEADING_TEXT_SP);
-        heading.setTypeface(Typeface.create("sans-serif-medium",
+        heading.setTypeface(Typeface.create(Typeface.DEFAULT,
             Typeface.NORMAL));
         // One line, ellipsized. A two-line band reserved a whole empty line inside every card — no
         // shipped category label wraps at two columns, and the ones that would are read the same

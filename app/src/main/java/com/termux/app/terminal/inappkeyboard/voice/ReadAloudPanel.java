@@ -442,7 +442,7 @@ final class ReadAloudPanel extends LinearLayout {
         if (string != 0) view.setText(string);
         view.setTextColor(color);
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
-        view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        view.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
         view.setSingleLine();
         view.setEllipsize(TextUtils.TruncateAt.END);
         view.setLayoutParams(new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));

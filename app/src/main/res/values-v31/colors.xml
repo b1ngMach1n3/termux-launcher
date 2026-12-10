@@ -42,4 +42,7 @@
 
     <color name="background_floating_material_dark">@color/termux_surface_panel_high</color>
     <color name="background_floating_material_light">@color/termux_surface_panel</color>
+    <!-- t3x0 icon in the wallpaper's own colours: a dark accent shade behind a light one. -->
+    <color name="t3x0_icon_bg">@android:color/system_accent1_800</color>
+    <color name="t3x0_icon_fg">@android:color/system_accent1_100</color>
 </resources>

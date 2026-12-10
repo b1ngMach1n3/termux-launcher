@@ -468,7 +468,7 @@ public final class KeybindHintPresenter {
         title.setAllCaps(true);
         title.setSingleLine(true);
         title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10f);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        title.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
         title.setLetterSpacing(0.1f);
         title.setTextColor(themeColor(com.termux.shared.R.attr.termuxColorPrimary,
             R.color.termux_primary));

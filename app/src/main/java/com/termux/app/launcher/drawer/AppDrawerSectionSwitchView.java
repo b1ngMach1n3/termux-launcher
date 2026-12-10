@@ -99,7 +99,7 @@ public final class AppDrawerSectionSwitchView extends View implements AppDrawerS
         setWillNotDraw(false);
         mStroke.setStyle(Paint.Style.STROKE);
         mStroke.setStrokeWidth(Math.max(1f, mDensity));
-        mText.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        mText.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
         mLabels[0] = context.getString(R.string.settings_gui_apps_step_apps);
         mLabels[1] = context.getString(R.string.settings_app_drawer_view_type_categories);
         measureLabels();

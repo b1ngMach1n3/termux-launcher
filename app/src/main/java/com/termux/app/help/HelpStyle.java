@@ -71,7 +71,7 @@ final class HelpStyle {
         view.setText(label);
         view.setTextSize(12);
         view.setAllCaps(true);
-        view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        view.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
         view.setTextColor(dimTextColor());
         view.setPadding(0, dp(14), 0, dp(4));
         return view;
@@ -82,7 +82,7 @@ final class HelpStyle {
         TextView view = new TextView(context);
         view.setText(label);
         view.setTextSize(14);
-        view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        view.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
         view.setTextColor(dress.textColor);
         view.setPadding(0, dp(10), 0, dp(2));
         return view;
@@ -102,7 +102,7 @@ final class HelpStyle {
     /** The one instruction the topic is really about. */
     TextView instruction(String copy) {
         TextView view = body(copy);
-        view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        view.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
         view.setTextColor(accent);
         return view;
     }

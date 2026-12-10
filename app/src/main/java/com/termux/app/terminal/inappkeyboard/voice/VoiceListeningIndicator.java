@@ -445,7 +445,7 @@ public final class VoiceListeningIndicator implements VoiceCardEdit.Card {
 
         TextView label = new TextView(context);
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        label.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
         label.setLetterSpacing(0.02f);
         label.setSingleLine();
         label.setEllipsize(TextUtils.TruncateAt.END);

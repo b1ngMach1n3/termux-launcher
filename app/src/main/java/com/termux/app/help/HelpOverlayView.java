@@ -933,7 +933,7 @@ public final class HelpOverlayView extends FrameLayout {
         TextView heading = new TextView(getContext());
         heading.setText(getContext().getString(entry.titleRes));
         heading.setTextSize(14);
-        heading.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        heading.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         heading.setTextColor(model.titleColor(accent, entry.id, dress.fillColor));
         panel.addView(heading, rowParams(0));
         TextView action = new TextView(getContext());

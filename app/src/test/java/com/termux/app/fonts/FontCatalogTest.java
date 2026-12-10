@@ -93,7 +93,9 @@ public class FontCatalogTest {
             for (FontCatalog.Face face : family.faces.values()) {
                 assertTrue(family.id, FontCatalog.isSha256(face.sha256));
                 assertTrue(family.id, face.sizeBytes > 0 && face.sizeBytes <= FontCatalog.MAX_FACE_BYTES);
-                if (face.isArchiveMember()) {
+                if (face.isBundled()) {
+                    assertTrue(family.id, FontCatalog.isSafeRelativePath(face.assetPath));
+                } else if (face.isArchiveMember()) {
                     assertTrue(family.id, FontCatalog.isHttpsUrl(face.zipUrl));
                     assertTrue(family.id, FontCatalog.isSafeRelativePath(face.memberPath));
                 } else {

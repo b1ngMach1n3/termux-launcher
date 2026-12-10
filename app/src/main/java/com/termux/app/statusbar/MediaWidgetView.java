@@ -419,7 +419,7 @@ public final class MediaWidgetView extends View {
     }
 
     private static Typeface mediumTypeface() {
-        return Typeface.create("sans-serif-medium", Typeface.NORMAL);
+        return Typeface.create(Typeface.DEFAULT, Typeface.NORMAL);
     }
 
     private float dp(float value) {

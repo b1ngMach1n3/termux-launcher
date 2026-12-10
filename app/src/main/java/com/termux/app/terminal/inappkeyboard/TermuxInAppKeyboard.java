@@ -1889,7 +1889,7 @@ public final class TermuxInAppKeyboard {
         try {
             android.graphics.Typeface typeface =
                 com.termux.shared.termux.font.FileTypefaces.load(fontFile);
-            return android.graphics.Typeface.DEFAULT.equals(typeface)
+            return com.termux.app.branding.T3x0Typeface.isSystemDefault(typeface)
                 ? bundledSymbolsLabelFont() : typeface;
         } catch (RuntimeException e) {
             mHost.debugLog("Failed to load in-app keyboard font " + fontPath + ": " + e);

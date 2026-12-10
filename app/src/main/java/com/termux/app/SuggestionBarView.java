@@ -4172,7 +4172,7 @@ public final class SuggestionBarView extends GridLayout
             hint.setText(R.string.termux_app_launcher_empty_pinned_hint);
             hint.setTextColor(resolvePinnedHintBaseColor());
             hint.setTextSize(11f);
-            hint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            hint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
             hint.setLetterSpacing(0.03f);
             hint.setGravity(Gravity.CENTER);
             hint.setSingleLine(true);

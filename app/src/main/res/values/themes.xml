@@ -11,6 +11,9 @@
         <item name="android:navigationBarColor">?attr/colorSurface</item>
         <item name="android:enforceNavigationBarContrast" tools:targetApi="q">false</item>
         <item name="preferenceTheme">@style/ThemeOverlay.Termux.Preference</item>
+        <!-- t3x0's own pixel face (branding/t3x0-font) for every text view that does not pick one. -->
+        <item name="android:fontFamily">@font/t3x0</item>
+        <item name="fontFamily">@font/t3x0</item>
     </style>
 
     <!-- TermuxApp DayNight NoActionBar theme. -->

@@ -64,7 +64,7 @@
     <string name="assistant_mic_body">Android asks once. Audio stays on this phone.</string>
     <string name="assistant_mic_allow">Allow microphone</string>
     <string name="assistant_mic_off_title">Microphone access is off.</string>
-    <string name="assistant_mic_off_body">Turn it on for Termux Launcher in app settings.</string>
+    <string name="assistant_mic_off_body">Turn it on for t3x0 in app settings.</string>
     <string name="assistant_open_settings">Open settings</string>
     <string name="assistant_not_now">Not now</string>
     <string name="assistant_speech_title">Dictation needs a speech model on this phone.</string>

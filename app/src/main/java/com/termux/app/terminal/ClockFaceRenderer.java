@@ -2534,8 +2534,8 @@ public final class ClockFaceRenderer {
         if (face == null) {
             // The condensed-medium family alias was added in API 27; avoid the regular fallback on 26.
             face = Build.VERSION.SDK_INT >= 27
-                ? Typeface.create("sans-serif-condensed-medium", Typeface.NORMAL)
-                : Typeface.create("sans-serif-condensed", Typeface.NORMAL);
+                ? Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+                : Typeface.create(Typeface.DEFAULT, Typeface.NORMAL);
             sCondensedMedium = face;
         }
         return face;
