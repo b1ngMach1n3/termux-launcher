@@ -3071,6 +3071,19 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         // notification with the crash details if it did
         TermuxCrashUtils.notifyAppCrashFromCrashLogFile(this, LOG_TAG);
         mIsOnResumeAfterOnCreate = false;
+
+        // A start or a return lands with the keyboard rebuilt and up: on a Dashboard it goes down
+        // again, once the resume's own keyboard work has run.
+        getWindow().getDecorView().postDelayed(() -> {
+            if (!mIsVisible || settledWallPage() != com.termux.app.page.PageKind.HOME) return;
+            // Home's arrangement may have been read before the widgets were: read again, so a
+            // Dashboard page drops its dock (dashboardBare).
+            if (isDashboardHomeFront()) {
+                mHomeArrangement = null;
+                scheduleLayoutsRelayout();
+            }
+            lowerKeyboardOnDashboard();
+        }, 400);
     }
 
     @Nullable private com.termux.app.setup.SetupWizardController mSetupWizard;
@@ -15125,6 +15138,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             || !mPreferences.isInAppKeyboardEnabled())
             return;
         mInAppKeyboard = new TermuxInAppKeyboard(new InAppKeyboardActivityHost(), mPreferences);
+        // A Dashboard page in front takes no keyboard; a crossing under way may bring one along.
+        mInAppKeyboard.setShowVeto(() -> !mCrossing.crossing()
+            && settledWallPage() == com.termux.app.page.PageKind.HOME && isDashboardHomeFront());
         // The effect was applied before the keyboard existed; it comes up in the deck look too.
         applyDeckLook();
         mFloatingKeyboard = new FloatingKeyboardController(new FloatingKeyboardActivityHost());
@@ -16860,7 +16876,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         // (#173 slice E), is resolved for its own id and not kept: it is read as a crossing
         // begins, and the crossing holds it from there.
         if (home && page.id >= 0 && page.id != homePage)
-            return withSideBarDock(ResolvedArrangement.resolve(store, orientation, page));
+            return dashboardBare(withSideBarDock(ResolvedArrangement.resolve(store, orientation, page)), page.id);
         ResolvedArrangement held = home ? mHomeArrangement : mTerminalArrangement;
         if (held == null) {
             held = ResolvedArrangement.resolve(store, orientation, home
@@ -16873,12 +16889,31 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                 mHomeArrangement = null;
                 mTerminalArrangement = null;
             }
-            if (home) held = withSideBarDock(held);
+            if (home) held = dashboardBare(withSideBarDock(held), homePage);
             if (home) mHomeArrangement = held;
             else mTerminalArrangement = held;
         }
         mArrangedRevision = store.revision();
         return held;
+    }
+
+    /**
+     * A Home page holding a Dashboard terminal wears no dock: its apps row, alphabets index and
+     * extra keys are put away, the status bar kept. Every other page is given back as it came.
+     */
+    @NonNull
+    private ResolvedArrangement dashboardBare(@NonNull ResolvedArrangement arranged, int pageId) {
+        if (mWidgetHostController == null || pageId < 0) return arranged;
+        int index = mWidgetHostController.repository().indexOfPage(pageId);
+        if (index < 0 || !isDashboardHomePage(index)) return arranged;
+        PlaceLayout layout = arranged.layout();
+        for (com.termux.app.place.Element element : new com.termux.app.place.Element[] {
+                com.termux.app.place.Element.APPS, com.termux.app.place.Element.AZ,
+                com.termux.app.place.Element.EXTRA_KEYS}) {
+            com.termux.app.place.Slot slot = layout.slot(element);
+            if (!slot.hidden) layout = layout.withSlot(element, slot.withHidden(true));
+        }
+        return arranged.standing(layout);
     }
 
     /** The rotation {@link #storeArrangementOf} last resolved Home's side bar for. */
@@ -27311,6 +27346,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         mSettledWallPage = page;
         settlePlaceChrome(page);
         restoreInAppKeyboardTypingClaim();
+        if (page == com.termux.app.page.PageKind.HOME) lowerKeyboardOnDashboard();
         com.termux.app.terminal.extrakeys.HomePillFlightPlan.Flight flight = flights == null
             ? com.termux.app.terminal.extrakeys.HomePillFlightPlan.Flight.NONE
             : com.termux.app.terminal.extrakeys.HomePillFlightPlan.decide(placeBefore, page,
@@ -30351,6 +30387,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                 // The user's swipe inside the Home run: the wall steps onto that page's cell.
                 @Override public void onHomePageTurnedByUser() {
                     if (mPaneWallController != null) mPaneWallController.onHomePageTurned();
+                    lowerKeyboardOnDashboard();
                 }
                 @Override public void onWidgetPageRendered() {
                     refreshPageGlyphs();
@@ -32819,6 +32856,11 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                 mPaneController.showWindow(w);
             }
         }
+        // Opened from another page (a Dashboard widget's button on Home): the wall goes to it.
+        if (focus && mPaneWallController != null
+                && currentWallPage() != com.termux.app.page.PageKind.TERMINAL) {
+            mPaneWallController.goTo(com.termux.app.page.PageKind.TERMINAL, isVisible());
+        }
         // Not shown at all when focus is false: like a window nobody has switched to yet, it
         // stays in the session's window list (so pane.list and the window strip see it) without
         // taking over the screen. Its shell is already running either way (seedWindowSize above).
@@ -32847,7 +32889,62 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         return true;
     }
 
+    /**
+     * Whether the Home page in front holds a Terminal widget with Dashboard on: that page is
+     * looked at, never typed into, so the keyboard goes down as it lands.
+     */
+    private boolean isDashboardHomeFront() {
+        if (mWidgetHostController == null || mWidgetPaneController == null) return false;
+        return isDashboardHomePage(mWidgetPaneController.homePageIndex());
+    }
+
+    /** Whether the Home page at pager index {@code page} holds a Terminal widget with Dashboard on. */
+    private boolean isDashboardHomePage(int page) {
+        if (mWidgetHostController == null) return false;
+        for (com.termux.app.launcher.widget.LauncherWidgetRecord record
+                : mWidgetHostController.repository().records()) {
+            if (record.page == page && com.termux.app.launcher.widget.builtin.BuiltinWidgetKind
+                    .TERMINAL.id.equals(record.builtinKind)
+                && com.termux.app.launcher.widget.builtin.TerminalWidgetPolicy
+                    .isDashboard(record.sizeOptions())) return true;
+        }
+        return false;
+    }
+
+    /** The keyboard, the launcher's and the phone's, goes down when a Dashboard page is in front. */
+    private void lowerKeyboardOnDashboard() {
+        if (!isDashboardHomeFront()) return;
+        if (mInAppKeyboard != null && mInAppKeyboard.isEnabled()) {
+            mInAppKeyboard.hide(com.termux.app.terminal.inappkeyboard.TermuxInAppKeyboard.HideReason.TOOL);
+        }
+        View focused = getCurrentFocus();
+        android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager)
+            getSystemService(INPUT_METHOD_SERVICE);
+        if (focused != null && imm != null) imm.hideSoftInputFromWindow(focused.getWindowToken(), 0);
+    }
+
     @Nullable TerminalSession createShellForCwd(@Nullable String cwd, @Nullable String sessionName) {
+        return createShellRunning(null, null, cwd, sessionName);
+    }
+
+    /**
+     * A Dashboard widget's shell: {@code bash ~/.termux/dashboard} when that file exists, else a
+     * login shell; named {@link com.termux.app.launcher.widget.builtin.TerminalWidgetPolicy#DASHBOARD_SHELL}.
+     */
+    @Nullable TerminalSession createDashboardShell(@Nullable String cwd) {
+        String name = com.termux.app.launcher.widget.builtin.TerminalWidgetPolicy.DASHBOARD_SHELL;
+        java.io.File script = new java.io.File(
+            com.termux.shared.termux.TermuxConstants.TERMUX_HOME_DIR_PATH, ".termux/dashboard");
+        java.io.File bash = new java.io.File(
+            com.termux.shared.termux.TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH, "bash");
+        if (!script.isFile() || !bash.canExecute()) return createShellForCwd(cwd, name);
+        return createShellRunning(bash.getAbsolutePath(), new String[]{script.getAbsolutePath()},
+            cwd, name);
+    }
+
+    /** A new shell running {@code executable} (null: the login shell), within the terminal limit. */
+    @Nullable private TerminalSession createShellRunning(@Nullable String executable,
+            @Nullable String[] arguments, @Nullable String cwd, @Nullable String sessionName) {
         if (mTermuxService == null) return null;
         if (mTermuxService.getTermuxSessionsSize()
                 >= com.termux.app.terminal.TermuxTerminalSessionActivityClient.MAX_SESSIONS) {
@@ -32857,7 +32954,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         }
         if (cwd == null) cwd = getProperties().getDefaultWorkingDirectory();
         com.termux.shared.termux.shell.command.runner.terminal.TermuxSession created =
-            mTermuxService.createTermuxSession(null, null, null, cwd, false, sessionName);
+            mTermuxService.createTermuxSession(executable, arguments, null, cwd, false, sessionName);
         return created == null ? null : created.getTerminalSession();
     }
 
@@ -33507,6 +33604,10 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         @Override @Nullable public TerminalSession createShell(@Nullable String cwd) {
             return createShellForCwd(cwd, null);
+        }
+
+        @Override @Nullable public TerminalSession createDashboardShell(@Nullable String cwd) {
+            return TermuxActivity.this.createDashboardShell(cwd);
         }
 
         @Override public void killShell(@NonNull TerminalSession shell) {
@@ -34388,7 +34489,13 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         }
 
         @Override public boolean selectWindow(int index) {
-            return TermuxActivity.this.selectWindow(index);
+            if (!TermuxActivity.this.selectWindow(index)) return false;
+            // Asked for from another page (a Dashboard widget's button on Home): the wall goes there.
+            if (mPaneWallController != null
+                    && currentWallPage() != com.termux.app.page.PageKind.TERMINAL) {
+                mPaneWallController.goTo(com.termux.app.page.PageKind.TERMINAL, isVisible());
+            }
+            return true;
         }
 
         @Override public boolean moveWindow(int from, int to) {

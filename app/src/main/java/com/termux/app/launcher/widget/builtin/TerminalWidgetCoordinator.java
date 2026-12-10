@@ -39,6 +39,13 @@ public final class TerminalWidgetCoordinator {
         @Nullable TerminalSession liveShell(@NonNull String handle);
         /** A new login shell in {@code cwd} (null: the default directory), or null when none can start. */
         @Nullable TerminalSession createShell(@Nullable String cwd);
+        /**
+         * A new shell for a Dashboard widget, named {@link TerminalWidgetPolicy#DASHBOARD_SHELL}:
+         * {@code ~/.termux/dashboard} when it exists, else a login shell.
+         */
+        @Nullable default TerminalSession createDashboardShell(@Nullable String cwd) {
+            return createShell(cwd);
+        }
         /** Ends a shell for good. */
         void killShell(@NonNull TerminalSession shell);
         /** The settings and state of Terminal widget {@code widgetId}, or null when Home has no such widget. */
@@ -97,9 +104,22 @@ public final class TerminalWidgetCoordinator {
         bind(widgetId);
     }
 
-    /** Widget {@code widgetId}'s shell ended on its own: the card says so until it is tapped. */
+    /** How long a Dashboard widget waits before its ended shell starts again. */
+    private static final long DASHBOARD_RESTART_MS = 1500L;
+    private final android.os.Handler mMain = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    /**
+     * Widget {@code widgetId}'s shell ended on its own: the card says so until it is tapped, or,
+     * for a Dashboard, a new shell starts by itself.
+     */
     public void onShellEnded(int widgetId) {
         Bundle config = host.widgetConfig(widgetId);
+        if (TerminalWidgetPolicy.isDashboard(config)) {
+            config.remove(TerminalWidgetPolicy.KEY_SHELL);
+            host.writeWidgetConfig(widgetId, config);
+            mMain.postDelayed(() -> bind(widgetId), DASHBOARD_RESTART_MS);
+            return;
+        }
         if (config != null) {
             config.remove(TerminalWidgetPolicy.KEY_SHELL);
             config.putString(TerminalWidgetPolicy.KEY_ENDED, TerminalWidgetPolicy.ENDED);
@@ -194,12 +214,25 @@ public final class TerminalWidgetCoordinator {
         TerminalPaneController panes = host.panes();
         if (widget == null || panes == null) return;
         TerminalPaneController.Window window = panes.hostedFloatFor(widgetId);
+        Bundle current = host.widgetConfig(widgetId);
+        boolean dashboard = TerminalWidgetPolicy.isDashboard(current);
+        if (window != null && current != null && !fitsAll(panes.shellsOf(window), dashboard)) {
+            // The Dashboard switch flipped: the shell shown here is the other kind; a new one starts.
+            for (TerminalSession shell : panes.removeWindow(window)) host.killShell(shell);
+            current.remove(TerminalWidgetPolicy.KEY_SHELL);
+            host.writeWidgetConfig(widgetId, current);
+            window = null;
+        }
         if (window == null) {
-            Bundle config = host.widgetConfig(widgetId);
+            Bundle config = current;
             if (config == null) return;
             boolean ready = host.shellsReady();
             String handle = config.getString(TerminalWidgetPolicy.KEY_SHELL);
             TerminalSession saved = ready && handle != null ? host.liveShell(handle) : null;
+            if (saved != null && !TerminalWidgetPolicy.fits(saved.mSessionName, dashboard)) {
+                if (panes.windowOf(saved) == null) host.killShell(saved);
+                saved = null;
+            }
             TerminalWidgetPolicy.Start start = TerminalWidgetPolicy.start(ready,
                 TerminalWidgetPolicy.isEnded(config), saved != null,
                 saved != null && panes.windowOf(saved) != null);
@@ -216,8 +249,9 @@ public final class TerminalWidgetCoordinator {
                     break;
                 default: {
                     String cwd = config.getString(TerminalWidgetPolicy.KEY_CWD);
-                    shell = host.createShell(TerminalWidgetPolicy.startCwd(cwd,
-                        cwd != null && new File(cwd).isDirectory()));
+                    String startCwd = TerminalWidgetPolicy.startCwd(cwd,
+                        cwd != null && new File(cwd).isDirectory());
+                    shell = dashboard ? host.createDashboardShell(startCwd) : host.createShell(startCwd);
                     if (shell == null) {
                         // No shell could start (the terminal limit): the card offers to try again.
                         widget.showEnded(true);
@@ -236,5 +270,12 @@ public final class TerminalWidgetCoordinator {
         host.ensureFloatRoom();
         widget.showEnded(false);
         panes.attachHostedFloat(window, widget);
+    }
+
+    /** Whether every shell in a widget's window suits it ({@link TerminalWidgetPolicy#fits}). */
+    private static boolean fitsAll(@NonNull List<TerminalSession> shells, boolean dashboard) {
+        for (TerminalSession shell : shells)
+            if (!TerminalWidgetPolicy.fits(shell.mSessionName, dashboard)) return false;
+        return true;
     }
 }

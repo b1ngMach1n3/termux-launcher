@@ -37,6 +37,13 @@ public final class PageGlyphPainter {
     private final Path[] mInterior = new Path[PageKind.values().length];
     /** Each kind's filled marks, null where it has none. */
     private final Path[] mDot = new Path[PageKind.values().length];
+    /** The Dashboard's gauge ({@link PageGlyphSlots#isDashboard}): outline, interior and hub. */
+    private final Path mDashOutline = PathParser.createPathFromPathData(PageGlyphSlots.DASHBOARD_OUTLINE);
+    private final Path mDashInterior = interior(PageGlyphSlots.DASHBOARD_OUTLINE);
+    private final Path mDashDot = PathParser.createPathFromPathData(PageGlyphSlots.DASHBOARD_DOT);
+    /** The Claude window's spark ({@link PageGlyphSlots#isClaude}): rays and hub; no interior. */
+    private final Path mClaudeOutline = PathParser.createPathFromPathData(PageGlyphSlots.CLAUDE_OUTLINE);
+    private final Path mClaudeDot = PathParser.createPathFromPathData(PageGlyphSlots.CLAUDE_DOT);
     private final Paint mStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mFill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mText = new Paint(Paint.ANTI_ALIAS_FLAG
@@ -136,6 +143,15 @@ public final class PageGlyphPainter {
      */
     void drawUnits(@NonNull Canvas canvas, @NonNull PageKind kind, int number, int color,
                    float stroke) {
+        boolean dash = PageGlyphSlots.isDashboard(kind, number);
+        if (dash || PageGlyphSlots.isClaude(kind, number)) {
+            mStroke.setColor(color);
+            mStroke.setStrokeWidth(stroke);
+            canvas.drawPath(dash ? mDashOutline : mClaudeOutline, mStroke);
+            mFill.setColor(color);
+            canvas.drawPath(dash ? mDashDot : mClaudeDot, mFill);
+            return;
+        }
         drawOutline(canvas, kind, color, stroke);
         if (!numberLayout(kind, number, mLayout)) return;
         mText.setTextSize(mLayout[2]);
@@ -219,13 +235,16 @@ public final class PageGlyphPainter {
             int save = canvas.save();
             canvas.translate(left, top);
             canvas.scale(unit, unit);
-            canvas.clipOutPath(mInterior[kind.ordinal()]);
+            boolean dash = PageGlyphSlots.isDashboard(kind, number);
+            boolean claude = PageGlyphSlots.isClaude(kind, number);
+            if (!claude) canvas.clipOutPath(dash ? mDashInterior : mInterior[kind.ordinal()]);
             int rgb = glowColor & 0x00FFFFFF;
             float gain = Color.alpha(glowColor) / 255f;
             for (int i = 0; i < GLOW_WIDTH.length; i++) {
                 mStroke.setColor(rgb | (Math.round(GLOW_ALPHA[i] * gain) << 24));
                 mStroke.setStrokeWidth(PageGlyphSlots.STROKE + GLOW_WIDTH[i]);
-                canvas.drawPath(mOutline[kind.ordinal()], mStroke);
+                canvas.drawPath(dash ? mDashOutline : claude ? mClaudeOutline
+                    : mOutline[kind.ordinal()], mStroke);
             }
             canvas.restoreToCount(save);
         }

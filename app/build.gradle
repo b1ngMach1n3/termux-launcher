@@ -84,10 +84,20 @@ android {
 
     signingConfigs {
         debug {
-            storeFile file('testkey_untrusted.jks')
-            keyAlias 'alias'
-            storePassword 'xrj45yWGLbsO7W0v'
-            keyPassword 'xrj45yWGLbsO7W0v'
+            // A private key from the environment signs debug and staging builds in its place
+            // (TERMUX_DEBUG_STORE_FILE and friends); without one, the repository's public test key.
+            def privateStore = System.getenv("TERMUX_DEBUG_STORE_FILE")
+            if (privateStore) {
+                storeFile file(privateStore)
+                keyAlias System.getenv("TERMUX_DEBUG_KEY_ALIAS")
+                storePassword System.getenv("TERMUX_DEBUG_STORE_PASSWORD")
+                keyPassword System.getenv("TERMUX_DEBUG_KEY_PASSWORD")
+            } else {
+                storeFile file('testkey_untrusted.jks')
+                keyAlias 'alias'
+                storePassword 'xrj45yWGLbsO7W0v'
+                keyPassword 'xrj45yWGLbsO7W0v'
+            }
         }
         if (hasReleaseSigningConfig) {
             release {
