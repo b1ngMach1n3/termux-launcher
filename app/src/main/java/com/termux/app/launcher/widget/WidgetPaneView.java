@@ -389,6 +389,26 @@ public final class WidgetPaneView extends FrameLayout
         getViewTreeObserver().addOnPreDrawListener(hintCoverCheck);
     }
 
+    /** Full screen coming or going resizes the pane: the band reads the bottom insets again. */
+    @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        post(this::applyBand);
+    }
+
+    /**
+     * The bottom band the system keeps for its navigation while the bar is hidden (Full screen),
+     * where the pane reaches the screen's edge: the bar's height, or the gesture band if taller.
+     * 0 while the bar shows, since the pane then already ends above it.
+     */
+    private int hiddenNavigationBottomPx() {
+        androidx.core.view.WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(this);
+        if (insets == null
+            || insets.isVisible(androidx.core.view.WindowInsetsCompat.Type.navigationBars())) return 0;
+        return Math.max(insets.getInsetsIgnoringVisibility(
+                androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom,
+            insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.mandatorySystemGestures()).bottom);
+    }
+
     /**
      * Pins {@code layer} to the Home pages: drawn over the grid and under the page dots, the picker
      * and the edit chrome, told which page is on screen and carried with the page's content.
@@ -487,15 +507,19 @@ public final class WidgetPaneView extends FrameLayout
     private void applyBand() {
         float density = density();
         boolean on = indicator.glyphsShown();
+        // With no dock rows under it the pill stands where the dock's bottom would, and that is
+        // never in the system's bottom gesture band: the dock is not there to clear it.
+        int edgeGap = PageBarBand.dockRowsBelow(dockReservePx) ? dockEdgeGapPx
+            : Math.max(dockEdgeGapPx, hiddenNavigationBottomPx());
         LayoutParams gridParams = (LayoutParams) grid.getLayoutParams();
-        int gridBottom = gridBottomInsetPx(dockReservePx, on, dockEdgeGapPx, density);
+        int gridBottom = gridBottomInsetPx(dockReservePx, on, edgeGap, density);
         if (gridParams.bottomMargin != gridBottom) {
             gridParams.bottomMargin = gridBottom;
             grid.setLayoutParams(gridParams);
         }
         LayoutParams dotsParams = (LayoutParams) dots.getLayoutParams();
         int band = PageBarBand.bandHeightPx(on, PageBarBand.dockRowsBelow(dockReservePx),
-            dockEdgeGapPx, density);
+            edgeGap, density);
         int bottom = PageBarBand.bottomMarginPx(dockReservePx);
         if (dotsParams.height != band || dotsParams.bottomMargin != bottom) {
             dotsParams.height = band;
