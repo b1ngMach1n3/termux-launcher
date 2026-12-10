@@ -565,8 +565,22 @@ public final class TermuxInAppKeyboard {
         recheckLayout();
     }
 
+    /**
+     * Says no to every raise while it answers true (a Dashboard page in front: looked at, never
+     * typed into); the height editor still shows the rows it resizes.
+     */
+    @androidx.annotation.Nullable private java.util.function.BooleanSupplier mShowVeto;
+
+    public void setShowVeto(@androidx.annotation.Nullable java.util.function.BooleanSupplier veto) {
+        mShowVeto = veto;
+    }
+
+    private boolean vetoed(ShowReason reason) {
+        return reason != ShowReason.HEIGHT_ADJUSTMENT && mShowVeto != null && mShowVeto.getAsBoolean();
+    }
+
     public void show(ShowReason reason) {
-        if (!mEnabled || mDestroyed)
+        if (!mEnabled || mDestroyed || vetoed(reason))
             return;
         // Switched off, nothing raises it — not a tap, not a focus signal, not a key that meant
         // to. Whoever turns it back on goes through setTurnedOff first. The height editor is the
@@ -617,7 +631,7 @@ public final class TermuxInAppKeyboard {
      * flags relayouts the whole window, which the first frame of a slide cannot afford.
      */
     public void showForTravel(ShowReason reason) {
-        if (!mEnabled || mDestroyed)
+        if (!mEnabled || mDestroyed || vetoed(reason))
             return;
         if (mPreferences.isKeyboardTurnedOff())
             return;

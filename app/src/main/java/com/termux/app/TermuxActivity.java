@@ -15138,6 +15138,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             || !mPreferences.isInAppKeyboardEnabled())
             return;
         mInAppKeyboard = new TermuxInAppKeyboard(new InAppKeyboardActivityHost(), mPreferences);
+        // A Dashboard page in front takes no keyboard; a crossing under way may bring one along.
+        mInAppKeyboard.setShowVeto(() -> !mCrossing.crossing()
+            && settledWallPage() == com.termux.app.page.PageKind.HOME && isDashboardHomeFront());
         // The effect was applied before the keyboard existed; it comes up in the deck look too.
         applyDeckLook();
         mFloatingKeyboard = new FloatingKeyboardController(new FloatingKeyboardActivityHost());
