@@ -3075,7 +3075,14 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         // A start or a return lands with the keyboard rebuilt and up: on a Dashboard it goes down
         // again, once the resume's own keyboard work has run.
         getWindow().getDecorView().postDelayed(() -> {
-            if (mIsVisible && settledWallPage() == com.termux.app.page.PageKind.HOME) lowerKeyboardOnDashboard();
+            if (!mIsVisible || settledWallPage() != com.termux.app.page.PageKind.HOME) return;
+            // Home's arrangement may have been read before the widgets were: read again, so a
+            // Dashboard page drops its dock (dashboardBare).
+            if (isDashboardHomeFront()) {
+                mHomeArrangement = null;
+                scheduleLayoutsRelayout();
+            }
+            lowerKeyboardOnDashboard();
         }, 400);
     }
 
@@ -16866,7 +16873,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         // (#173 slice E), is resolved for its own id and not kept: it is read as a crossing
         // begins, and the crossing holds it from there.
         if (home && page.id >= 0 && page.id != homePage)
-            return withSideBarDock(ResolvedArrangement.resolve(store, orientation, page));
+            return dashboardBare(withSideBarDock(ResolvedArrangement.resolve(store, orientation, page)), page.id);
         ResolvedArrangement held = home ? mHomeArrangement : mTerminalArrangement;
         if (held == null) {
             held = ResolvedArrangement.resolve(store, orientation, home
@@ -16879,12 +16886,31 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                 mHomeArrangement = null;
                 mTerminalArrangement = null;
             }
-            if (home) held = withSideBarDock(held);
+            if (home) held = dashboardBare(withSideBarDock(held), homePage);
             if (home) mHomeArrangement = held;
             else mTerminalArrangement = held;
         }
         mArrangedRevision = store.revision();
         return held;
+    }
+
+    /**
+     * A Home page holding a Dashboard terminal wears no dock: its apps row, alphabets index and
+     * extra keys are put away, the status bar kept. Every other page is given back as it came.
+     */
+    @NonNull
+    private ResolvedArrangement dashboardBare(@NonNull ResolvedArrangement arranged, int pageId) {
+        if (mWidgetHostController == null || pageId < 0) return arranged;
+        int index = mWidgetHostController.repository().indexOfPage(pageId);
+        if (index < 0 || !isDashboardHomePage(index)) return arranged;
+        PlaceLayout layout = arranged.layout();
+        for (com.termux.app.place.Element element : new com.termux.app.place.Element[] {
+                com.termux.app.place.Element.APPS, com.termux.app.place.Element.AZ,
+                com.termux.app.place.Element.EXTRA_KEYS}) {
+            com.termux.app.place.Slot slot = layout.slot(element);
+            if (!slot.hidden) layout = layout.withSlot(element, slot.withHidden(true));
+        }
+        return arranged.standing(layout);
     }
 
     /** The rotation {@link #storeArrangementOf} last resolved Home's side bar for. */
@@ -32866,7 +32892,12 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
      */
     private boolean isDashboardHomeFront() {
         if (mWidgetHostController == null || mWidgetPaneController == null) return false;
-        int page = mWidgetPaneController.homePageIndex();
+        return isDashboardHomePage(mWidgetPaneController.homePageIndex());
+    }
+
+    /** Whether the Home page at pager index {@code page} holds a Terminal widget with Dashboard on. */
+    private boolean isDashboardHomePage(int page) {
+        if (mWidgetHostController == null) return false;
         for (com.termux.app.launcher.widget.LauncherWidgetRecord record
                 : mWidgetHostController.repository().records()) {
             if (record.page == page && com.termux.app.launcher.widget.builtin.BuiltinWidgetKind
