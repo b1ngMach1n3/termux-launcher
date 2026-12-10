@@ -89,6 +89,8 @@ public final class StatusBarController {
         int resolveSurfaceHorizontalInsetPx(int configuredDp, boolean capsule);
         /** The display's corner radii, px, as the insets pass last read them. */
         @NonNull float[] displayCornerRadiiPx();
+        /** The least thickness that covers the camera hole (Full screen, bar along the top); 0 none. */
+        default int topCutoutFloorPx() { return 0; }
         /** Whether the wallpaper can be sampled for the bar's blur. */
         boolean wallpaperSampleable();
         /** The chrome renderer (the ink the bar's content is drawn in). */
@@ -1050,8 +1052,10 @@ public final class StatusBarController {
     public int targetStatusBarHeightPx(boolean capsule, boolean collapsed) {
         // Minimal mode needs no case of its own: the minimal layout puts the bar away, or keeps it,
         // like any layout does (applyStatusBarEdge), and a bar it keeps is a bar with a band.
-        return com.termux.app.statusbar.StatusBarEdgeGeometry.thicknessPx(mStatusBarEdge, capsule,
-            collapsed, mHost.getResources().getDisplayMetrics().density);
+        // Folded or open, never shorter than the camera hole it stands over.
+        return Math.max(mHost.topCutoutFloorPx(),
+            com.termux.app.statusbar.StatusBarEdgeGeometry.thicknessPx(mStatusBarEdge, capsule,
+                collapsed, mHost.getResources().getDisplayMetrics().density));
     }
 
     /** The bar stands in a column rather than a row, so its content runs down the screen. */

@@ -10554,6 +10554,21 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         return hole;
     }
 
+    /**
+     * In Full screen a status bar along the top is at least as thick as the camera hole is deep,
+     * plus the cutout margin (Status bar › Camera cutout), so even folded it covers the hole.
+     * Counted from the window's top, so a Floating bar's gap above it only adds to it. 0 with the
+     * system bar showing (the hole is in its band), no hole, or the bar on another edge.
+     */
+    private int statusBarCutoutFloorPx() {
+        Rect hole = mTopCutoutShape;
+        if (hole == null || mProperties == null || !mProperties.isUsingFullScreen()
+            || mStatusBar.statusBarEdge() != PlaceLayout.Edge.TOP) return 0;
+        return hole.bottom + Math.round(dpToPx(mPreferences == null
+            ? TermuxPreferenceConstants.TERMUX_APP.DEFAULT_STATUS_BAR_CUTOUT_MARGIN
+            : mPreferences.getStatusBarCutoutMargin()));
+    }
+
     /** The camera's keep-out box in window px while Full screen has one; null otherwise. */
     @Nullable private int[] mCameraBox;
     /** {@link #syncBarSplit}'s scratch: the margins it wants (main left/right, second left/right), and the host's origin. */
@@ -18042,8 +18057,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                 : dockLayout.azRowHeightPx;
         return EdgeStackPolicy.Metrics.builder()
             .cutout(mLastDisplayCutoutInsetLeft, mLastDisplayCutoutInsetRight)
-            .status(com.termux.app.statusbar.StatusBarEdgeGeometry.thicknessPx(
-                        PlaceLayout.Edge.TOP, capsule, compact, density),
+            .status(Math.max(statusBarCutoutFloorPx(),
+                    com.termux.app.statusbar.StatusBarEdgeGeometry.thicknessPx(
+                        PlaceLayout.Edge.TOP, capsule, compact, density)),
                 com.termux.app.statusbar.StatusBarEdgeGeometry.thicknessPx(
                         PlaceLayout.Edge.LEFT, capsule, compact, density)
                     + mStatusBar.statusBarColumnOuterMarginPx())
@@ -25575,6 +25591,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         @Override public boolean wallpaperSampleable() { return TermuxActivity.this.wallpaperSampleable(); }
         @Override public com.termux.app.place.Crossing crossing() { return mCrossing; }
         @Override public @NonNull float[] displayCornerRadiiPx() { return mDisplayCornerRadiiPx; }
+        @Override public int topCutoutFloorPx() { return statusBarCutoutFloorPx(); }
         @Override public TermuxAppSharedProperties properties() { return mProperties; }
         @Override public void applyTerminalWindowBarBackdropInsets() { TermuxActivity.this.applyTerminalWindowBarBackdropInsets(); }
         @Override public boolean isSplitPanesEnabled() { return TermuxActivity.this.isSplitPanesEnabled(); }
