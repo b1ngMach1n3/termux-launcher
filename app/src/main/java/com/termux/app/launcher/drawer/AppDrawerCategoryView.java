@@ -161,7 +161,7 @@ public final class AppDrawerCategoryView extends ViewGroup
 
         detailHeader = new TextView(context);
         detailHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
-        detailHeader.setTypeface(Typeface.create("sans-serif",
+        detailHeader.setTypeface(Typeface.create(Typeface.DEFAULT,
             Typeface.BOLD));
         detailHeader.setSingleLine(true);
         detailHeader.setEllipsize(TextUtils.TruncateAt.END);

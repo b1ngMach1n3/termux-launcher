@@ -116,7 +116,7 @@ public final class AppDrawerSearchPillView extends View {
         mStroke.setStyle(Paint.Style.STROKE);
         mStroke.setStrokeWidth(Math.max(1f, mDensity));
         // Weight 500 per the mock's query text.
-        mText.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        mText.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
         mHint = context.getString(R.string.app_drawer_search_hint);
         // The same name for the full bar and the round button it folds into.
         setContentDescription(mHint);

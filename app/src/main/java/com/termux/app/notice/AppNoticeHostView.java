@@ -186,7 +186,7 @@ public final class AppNoticeHostView extends LinearLayout {
         mTitle = new AppCompatTextView(context);
         mTitle.setIncludeFontPadding(false);
         mTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        mTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        mTitle.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
         mTitle.setEllipsize(TextUtils.TruncateAt.END);
         addView(mTitle, new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -205,7 +205,7 @@ public final class AppNoticeHostView extends LinearLayout {
         mCount.setIncludeFontPadding(false);
         mCount.setGravity(Gravity.CENTER);
         mCount.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-        mCount.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        mCount.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
         mCount.setPadding(Math.round(dp(5f)), Math.round(dp(1f)),
             Math.round(dp(5f)), Math.round(dp(1f)));
         LinearLayout.LayoutParams countParams = new LinearLayout.LayoutParams(

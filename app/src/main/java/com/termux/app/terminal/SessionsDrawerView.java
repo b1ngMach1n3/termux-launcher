@@ -171,7 +171,7 @@ public final class SessionsDrawerView extends LinearLayout
         header.setGravity(Gravity.CENTER_VERTICAL);
         mTitle = label(TITLE_SP, mDress.textColor);
         mTitle.setText(R.string.session_browser_title);
-        mTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        mTitle.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         header.addView(mTitle, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
         TextView add = label(20f, mDress.textColor);
         add.setText("+");
@@ -451,7 +451,7 @@ public final class SessionsDrawerView extends LinearLayout
         LinearLayout text = textBlock();
         TextView title = twoLines(label(TITLE_SP, agentTint(session)));
         title.setText(NerdFontSpans.span(getContext(), sessionTitle(session)));
-        title.setTypeface(Typeface.create("sans-serif-medium",
+        title.setTypeface(Typeface.create(Typeface.DEFAULT,
             session.current ? Typeface.BOLD : Typeface.NORMAL));
         TextView subtitle = twoLines(label(COUNTS_SP, mDress.subTextColor));
         subtitle.setText(counts(session));
@@ -534,7 +534,7 @@ public final class SessionsDrawerView extends LinearLayout
         LinearLayout text = textBlock();
         TextView title = twoLines(label(SUBTITLE_SP + 1.5f, mDress.textColor));
         title.setText(NerdFontSpans.span(getContext(), windowTitle(window)));
-        title.setTypeface(Typeface.create("sans-serif-medium",
+        title.setTypeface(Typeface.create(Typeface.DEFAULT,
             focused ? Typeface.BOLD : Typeface.NORMAL));
         TextView subtitle = twoLines(label(COUNTS_SP, mDress.subTextColor));
         // A float has one pane by definition, so its line says where it is instead of how many.
@@ -989,7 +989,7 @@ public final class SessionsDrawerView extends LinearLayout
 
     private void styleSegment(@NonNull TextView view, boolean selected) {
         view.setTextColor(selected ? mDress.textColor : mDress.subTextColor);
-        view.setTypeface(Typeface.create("sans-serif-medium",
+        view.setTypeface(Typeface.create(Typeface.DEFAULT,
             selected ? Typeface.BOLD : Typeface.NORMAL));
         GradientDrawable surface = new GradientDrawable();
         surface.setCornerRadius(dp(10));

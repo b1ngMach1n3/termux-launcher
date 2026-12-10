@@ -172,7 +172,7 @@ public final class LauncherImeService extends InputMethodService implements Typi
         if (path != null && !path.isEmpty() && new File(path).isFile()) {
             try {
                 Typeface face = FileTypefaces.load(new File(path));
-                if (!Typeface.DEFAULT.equals(face))
+                if (!com.termux.app.branding.T3x0Typeface.isSystemDefault(face))
                     return face;
             } catch (RuntimeException ignored) {
                 // Unreadable font: the bundled one, as in the launcher.

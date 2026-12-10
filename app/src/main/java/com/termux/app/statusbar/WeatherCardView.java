@@ -122,7 +122,7 @@ public final class WeatherCardView extends LinearLayout {
         mLocation = new TextView(context);
         mLocation.setTextColor(ColorUtils.setAlphaComponent(mOnSurface, 217));
         mLocation.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        mLocation.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        mLocation.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
         mLocation.setSingleLine(true);
         mLocation.setEllipsize(android.text.TextUtils.TruncateAt.END);
         header.addView(mLocation, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
@@ -162,7 +162,7 @@ public final class WeatherCardView extends LinearLayout {
         mHeadlineTemp = new TextView(context);
         mHeadlineTemp.setTextColor(mOnSurface);
         mHeadlineTemp.setTextSize(TypedValue.COMPLEX_UNIT_SP, 52);
-        mHeadlineTemp.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        mHeadlineTemp.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
         mHeadlineTemp.setIncludeFontPadding(false);
         mHeadlineTemp.setLetterSpacing(-0.05f);
         tempRow.addView(mHeadlineTemp, new LayoutParams(
@@ -171,7 +171,7 @@ public final class WeatherCardView extends LinearLayout {
         mHeadlineUnit = new TextView(context);
         mHeadlineUnit.setTextColor(ColorUtils.setAlphaComponent(mOnSurface, 128));
         mHeadlineUnit.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        mHeadlineUnit.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        mHeadlineUnit.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
         mHeadlineUnit.setIncludeFontPadding(false);
         LayoutParams unitParams = new LayoutParams(
             LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);

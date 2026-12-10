@@ -69,4 +69,7 @@
 
     <color name="menu_accent">@color/termux_on_surface_variant</color>
 
+    <!-- t3x0 icon: the B1NG teal cat on deep blue; Monet colours from Android 12 (values-v31). -->
+    <color name="t3x0_icon_bg">#FF0B1A26</color>
+    <color name="t3x0_icon_fg">#FF78F0C8</color>
 </resources>

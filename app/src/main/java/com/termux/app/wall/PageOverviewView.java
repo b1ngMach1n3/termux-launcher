@@ -443,7 +443,7 @@ public final class PageOverviewView extends FrameLayout {
         outlinePaint.setColor(0x80FFFFFF);
         labelPaint.setColor(Color.WHITE);
         labelPaint.setTextAlign(Paint.Align.CENTER);
-        labelPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        labelPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
         labelPaint.setShadowLayer(dp(3), 0f, dp(1), 0x99000000);
 
         pills = new LinearLayout(context);
@@ -2155,7 +2155,7 @@ public final class PageOverviewView extends FrameLayout {
         pill.setEllipsize(android.text.TextUtils.TruncateAt.END);
         pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         pill.setTextColor(PILL_INK);
-        pill.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        pill.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
         Drawable symbol = ContextCompat.getDrawable(context, icon);
         if (symbol != null) {
             symbol = symbol.mutate();

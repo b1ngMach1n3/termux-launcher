@@ -117,6 +117,19 @@ public final class FontDownloader {
         boolean loads(@NonNull File file);
     }
 
+    /** Opens a file shipped in the app's assets, for a bundled face. */
+    public interface AssetSource {
+        @NonNull InputStream open(@NonNull String path) throws IOException;
+    }
+
+    @Nullable private AssetSource assetSource;
+
+    /** Where bundled faces are read from; without one a bundled face fails to stage. */
+    public FontDownloader withAssets(@Nullable AssetSource source) {
+        this.assetSource = source;
+        return this;
+    }
+
     /** Thrown when the user cancelled; separated from real failures for reporting. */
     public static final class CancelledException extends IOException {
         CancelledException() {
@@ -132,7 +145,7 @@ public final class FontDownloader {
                 android.graphics.Typeface typeface = android.graphics.Typeface.createFromFile(file);
                 // createFromFile falls back to the default typeface on some API levels instead of
                 // throwing, so an identity match against the default counts as a rejection.
-                return typeface != null && !typeface.equals(android.graphics.Typeface.DEFAULT);
+                return typeface != null && !com.termux.app.branding.T3x0Typeface.isSystemDefault(typeface);
             } catch (Throwable t) {
                 return false;
             }
@@ -198,7 +211,19 @@ public final class FontDownloader {
                 FontCatalog.FaceSlot slot = entry.getKey();
                 FontCatalog.Face face = entry.getValue();
                 File target = new File(stagingDir, slot.fileName);
-                if (face.isArchiveMember()) {
+                if (face.isBundled()) {
+                    if (assetSource == null) {
+                        throw new IOException(family.id + "/" + slot.key + ": no asset source for a bundled face");
+                    }
+                    report(callback, family.id, State.EXTRACTING, transferred, total, face.assetPath, "");
+                    try (InputStream input = assetSource.open(face.assetPath);
+                         OutputStream output = new FileOutputStream(target)) {
+                        byte[] buffer = new byte[BUFFER_BYTES];
+                        for (int read; (read = input.read(buffer)) != -1; ) output.write(buffer, 0, read);
+                    }
+                    verifyDigest(target, face.sha256, slot.key);
+                    transferred += face.sizeBytes;
+                } else if (face.isArchiveMember()) {
                     File archive = archiveFiles.get(face.zipUrl);
                     if (archive == null) {
                         throw new IOException(family.id + "/" + slot.key + ": archive was not downloaded");

@@ -61,7 +61,7 @@ public final class AppDrawerSearchResultRowView extends AppDrawerAppCellView {
         // Re-home the shared label into a two-line text column beside the icon.
         removeView(label);
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, NAME_SP);
-        label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        label.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
         label.setGravity(Gravity.START);
         label.setPadding(0, 0, 0, 0);
 

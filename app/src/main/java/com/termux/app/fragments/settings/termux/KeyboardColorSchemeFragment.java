@@ -381,7 +381,7 @@ public class KeyboardColorSchemeFragment extends Fragment {
             }
             // createFromFile returns DEFAULT (or throws) when the bytes are not a usable font.
             Typeface typeface = Typeface.createFromFile(stagedFile);
-            if (typeface == null || Typeface.DEFAULT.equals(typeface))
+            if (typeface == null || com.termux.app.branding.T3x0Typeface.isSystemDefault(typeface))
                 throw new java.io.IOException("Unreadable font " + uri);
             if (!stagedFile.renameTo(fontFile))
                 throw new java.io.IOException("Cannot replace " + fontFile);

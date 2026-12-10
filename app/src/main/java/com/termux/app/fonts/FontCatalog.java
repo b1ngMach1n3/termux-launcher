@@ -95,21 +95,34 @@ public final class FontCatalog {
         @NonNull public final String zipUrl;
         /** Path of the face inside {@link #zipUrl}, or {@code ""} for a direct download. */
         @NonNull public final String memberPath;
+        /** Path under the app's assets for a face shipped inside the app, else {@code ""}. */
+        @NonNull public final String assetPath;
         /** Lowercase hex SHA-256 of the font file itself, never of the archive. */
         @NonNull public final String sha256;
         public final long sizeBytes;
 
         Face(@NonNull String url, @NonNull String zipUrl, @NonNull String memberPath,
              @NonNull String sha256, long sizeBytes) {
+            this(url, zipUrl, memberPath, "", sha256, sizeBytes);
+        }
+
+        Face(@NonNull String url, @NonNull String zipUrl, @NonNull String memberPath,
+             @NonNull String assetPath, @NonNull String sha256, long sizeBytes) {
             this.url = url;
             this.zipUrl = zipUrl;
             this.memberPath = memberPath;
+            this.assetPath = assetPath;
             this.sha256 = sha256;
             this.sizeBytes = sizeBytes;
         }
 
         public boolean isArchiveMember() {
             return !zipUrl.isEmpty();
+        }
+
+        /** Shipped inside the app (t3x0 Mono): copied from the assets, no download. */
+        public boolean isBundled() {
+            return !assetPath.isEmpty();
         }
     }
 
@@ -548,6 +561,14 @@ public final class FontCatalog {
         String url = rawText(object, "url");
         String zipUrl = rawText(object, "zipUrl");
         String memberPath = rawText(object, "memberPath");
+        String assetPath = rawText(object, "assetPath");
+        if (!assetPath.isEmpty()) {
+            if (!url.isEmpty() || !zipUrl.isEmpty() || !isSafeRelativePath(assetPath)) {
+                errors.add(id + "/" + key + ": assetPath must be safe and alone");
+                return null;
+            }
+            return new Face("", "", "", assetPath, sha256, sizeBytes);
+        }
         if (!url.isEmpty() && !zipUrl.isEmpty()) {
             errors.add(id + "/" + key + ": set either url or zipUrl, not both");
             return null;

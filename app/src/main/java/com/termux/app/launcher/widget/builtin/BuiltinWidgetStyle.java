@@ -145,7 +145,7 @@ public final class BuiltinWidgetStyle {
         face = container;
 
         sans = Typeface.SANS_SERIF;
-        sansMedium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+        sansMedium = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL);
         sansBold = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD);
         Typeface baseMono = monoFace != null ? monoFace : Typeface.MONOSPACE;
         mono = baseMono;

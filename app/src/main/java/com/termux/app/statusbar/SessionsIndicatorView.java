@@ -82,7 +82,7 @@ public final class SessionsIndicatorView extends LinearLayout implements TextSca
         mLabel.setGravity(Gravity.CENTER);
         mLabel.setTextAlignment(TEXT_ALIGNMENT_CENTER);
         TextScale.apply(mLabel, LABEL_SP);
-        mLabel.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        mLabel.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
         mLabel.setIncludeFontPadding(false);
         mLabel.setSingleLine(true);
         mLabel.setEllipsize(TextUtils.TruncateAt.END);

@@ -352,7 +352,7 @@ public final class WallStripRowView extends ViewGroup implements TextScale.Follo
         mClock.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         addView(mClock);
         mTitlePaint.setTypeface(Typeface.MONOSPACE);
-        mPlusPaint.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        mPlusPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
         mPlusPaint.setTextAlign(Paint.Align.CENTER);
         // The chips' process glyphs are Nerd Font symbols no system face has; only the bundled
         // symbols face draws them, and without it the tiles leave them out.

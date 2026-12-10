@@ -189,7 +189,7 @@ public final class PageBarView extends ViewGroup implements PageSwitchHitArea {
         mLabelPaint.setTextSize(android.util.TypedValue.applyDimension(
             android.util.TypedValue.COMPLEX_UNIT_SP, LABEL_TEXT_SP,
             context.getResources().getDisplayMetrics()));
-        mLabelPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        mLabelPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
         Paint.FontMetrics fm = mLabelPaint.getFontMetrics();
         mLabelAscent = -fm.ascent;
         mLabelDescent = fm.descent;

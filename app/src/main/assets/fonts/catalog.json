@@ -15,6 +15,26 @@
   },
   "families": [
     {
+      "id": "t3x0-mono",
+      "displayName": "t3x0 Mono",
+      "summary": "t3x0's own bold pixel face, shipped inside the app: no download.",
+      "recommended": false,
+      "variable": false,
+      "releaseTag": "1.000",
+      "homepageUrl": "https://github.com/b1ngMach1n3/termux-launcher",
+      "license": "SIL Open Font License 1.1",
+      "licenseUrl": "https://github.com/b1ngMach1n3/termux-launcher/blob/global-keyboard/branding/t3x0-font/OFL.txt",
+      "licenseNotice": "Copyright 2026 b1ngMach1n3, with Reserved Font Name \"t3x0\".",
+      "defaultLigatures": "never",
+      "faces": {
+        "regular": {
+          "assetPath": "fonts/t3x0-Mono.ttf",
+          "sha256": "e22ddaefe0a5e3acb38be7b395061c2b474dd11dfdc6efa77606c04e6b5c0cf0",
+          "sizeBytes": 41204
+        }
+      }
+    },
+    {
       "id": "maple-mono",
       "displayName": "Maple Mono",
       "summary": "Variable weight axis, round shapes, and the ligature set the terminal's shaping was tuned against.",

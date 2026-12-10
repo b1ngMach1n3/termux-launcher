@@ -98,7 +98,7 @@ final class KeyboardPreviewFactory {
             if (file.isFile()) {
                 try {
                     Typeface typeface = com.termux.shared.termux.font.FileTypefaces.load(file);
-                    if (typeface != null && !Typeface.DEFAULT.equals(typeface)) return typeface;
+                    if (typeface != null && !com.termux.app.branding.T3x0Typeface.isSystemDefault(typeface)) return typeface;
                 } catch (RuntimeException ignored) {
                     // Falls through to the bundled face, like the keyboard does.
                 }

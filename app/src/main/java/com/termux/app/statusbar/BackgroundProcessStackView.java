@@ -196,7 +196,7 @@ public final class BackgroundProcessStackView extends LinearLayout {
         title.setMaxWidth(dp(220));
         title.setTextColor(mOnSurface);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        title.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
         title.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         title.setIncludeFontPadding(false);
         title.setPadding(dp(14), 0, dp(14), 0);

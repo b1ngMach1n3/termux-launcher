@@ -160,7 +160,8 @@ public final class FontInstallCoordinator {
                 effective = effective.withNerdIcons(false);
             }
             FontDownloader downloader = new FontDownloader(
-                FontDownloader.ANDROID_TYPEFACE_PROBE, cancelled::get);
+                FontDownloader.ANDROID_TYPEFACE_PROBE, cancelled::get)
+                .withAssets(path -> appContext.getAssets().open(path));
             Map<FontCatalog.FaceSlot, File> staged =
                 downloader.stageFamily(family, staging, this::publish);
 

@@ -83,7 +83,7 @@ public final class TerminalModeHintCard extends LinearLayout {
         mTitle.setAllCaps(true);
         mTitle.setSingleLine(true);
         mTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f);
-        mTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        mTitle.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) mTitle.setLetterSpacing(0.1f);
         mTitle.setTextColor(MaterialColors.getColor(context,
             com.termux.shared.R.attr.termuxColorPrimary,
