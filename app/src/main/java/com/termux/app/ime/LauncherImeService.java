@@ -25,7 +25,6 @@ import androidx.core.graphics.ColorUtils;
 
 import com.termux.app.chrome.GlassLook;
 import com.termux.app.chrome.WallpaperFrostStill;
-import com.termux.app.chrome.WallpaperPictureReader;
 import com.termux.app.terminal.inappkeyboard.InAppKeyboardColorScheme;
 import com.termux.app.terminal.inappkeyboard.InAppKeyboardLayoutSource;
 import com.termux.app.terminal.inappkeyboard.InAppKeyboardPaletteFactory;
@@ -139,6 +138,12 @@ public final class LauncherImeService extends InputMethodService implements Typi
         mSheet.addView(column, new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
         applyGlass(palette);
+        // Android can bring the strip under the keys back on a later layout (seen over the
+        // launcher's Home page); look again whenever the keyboard's window lays out.
+        final GlassSheet sheet = mSheet;
+        sheet.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+            if (sheet == mSheet) sheet.setNavHidden(hideNavFrame(sheet.getRootView()));
+        });
         return mSheet;
     }
 
@@ -216,41 +221,50 @@ public final class LauncherImeService extends InputMethodService implements Typi
         } else {
             window.setNavigationBarColor(ColorUtils.setAlphaComponent(bed, Math.max(alpha, 0xE0)));
         }
-        // The launcher's own picture on the wall: a blurred still of it, as the launcher's glass,
-        // and no window blur, which re-blurred the app behind for every key typed into it.
-        // Glass in other apps (Keyboard settings): wallpaper still, plain see-through, or live blur.
+        // Glass in other apps (Keyboard settings): a blurred still of the wallpaper on screen, the
+        // app itself through the tint, or Android's live blur, which re-blurs the app behind for
+        // every key typed into it.
         String mode = ImeGlassMode.get(this);
-        boolean still = ImeGlassMode.WALLPAPER.equals(mode)
-            && WallpaperPictureReader.managedPictureOnScreen(this, mPreferences);
-        boolean live = ImeGlassMode.LIVE_BLUR.equals(mode)
-            || (ImeGlassMode.WALLPAPER.equals(mode) && !still);
+        boolean still = ImeGlassMode.WALLPAPER.equals(mode);
         if (Build.VERSION.SDK_INT >= 31)
-            window.setBackgroundBlurRadius(live ? blurPx : 0);
-        if (still) loadFrost(mPreferences.getInAppKeyboardBlurRadius(page));
-        else mSheet.setFrost(null, 0, 0);
+            window.setBackgroundBlurRadius(ImeGlassMode.LIVE_BLUR.equals(mode) ? blurPx : 0);
+        if (still) {
+            // Opaque until the still lands, and if it never does (a live wallpaper, or no leave
+            // to read the phone's): never a sharp ghost of whatever lies behind.
+            mSheet.setGlass(ColorUtils.setAlphaComponent(bed, 255));
+            loadFrost(mPreferences.getInAppKeyboardBlurRadius(page), ColorUtils.setAlphaComponent(bed, alpha));
+        } else {
+            mSheet.setFrost(null, 0, 0);
+        }
     }
 
     /** The last still made, kept across views; rebuilt when the picture, blur or screen change. */
     private static Bitmap sFrost;
     private static String sFrostKey;
 
-    private void loadFrost(int blurDp) {
+    private void loadFrost(int blurDp, int tint) {
         android.graphics.Rect screen = screenBounds();
         int w = screen.width(), h = screen.height();
-        String key = WallpaperPictureReader.managedWallpaperExactFile(this).lastModified()
+        String key = WallpaperFrostStill.identity(this, mPreferences)
             + "|" + blurDp + "|" + w + "x" + h;
         final GlassSheet sheet = mSheet;
-        if (key.equals(sFrostKey) && sFrost != null) {
-            sheet.setFrost(sFrost, w, h);
+        if (key.equals(sFrostKey)) {
+            if (sFrost != null) {
+                sheet.setFrost(sFrost, w, h);
+                sheet.setGlass(tint);
+            }
             return;
         }
         final Context app = getApplicationContext();
+        final TermuxAppSharedPreferences preferences = mPreferences;
         new Thread(() -> {
-            Bitmap frost = WallpaperFrostStill.blurred(app, w, h, blurDp);
+            Bitmap frost = WallpaperFrostStill.blurred(app, preferences, w, h, blurDp);
             sheet.post(() -> {
                 sFrost = frost;
                 sFrostKey = key;
-                if (sheet == mSheet) sheet.setFrost(frost, w, h);
+                if (sheet != mSheet || frost == null) return;
+                sheet.setFrost(frost, w, h);
+                sheet.setGlass(tint);
             });
         }, "ime-frost").start();
     }
@@ -307,8 +321,7 @@ public final class LauncherImeService extends InputMethodService implements Typi
             + '|' + InAppKeyboardPaletteFactory.signature(this)
             // A new picture on the wall makes a new still under the keys.
             + '|' + ImeGlassMode.get(this)
-            + '|' + WallpaperPictureReader.managedPictureOnScreen(this, mPreferences)
-            + WallpaperPictureReader.managedWallpaperExactFile(this).lastModified()
+            + '|' + WallpaperFrostStill.identity(this, mPreferences)
             + '|' + mPreferences.isInAppKeyboardHapticsEnabled() + mPreferences.isAppHapticsEnabled()
             + mPreferences.isInAppKeyboardKeySoundEnabled();
     }
