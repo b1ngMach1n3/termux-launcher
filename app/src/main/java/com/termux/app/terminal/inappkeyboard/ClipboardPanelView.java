@@ -259,6 +259,15 @@ public final class ClipboardPanelView extends FrameLayout implements ClipboardHi
         canvas.drawRoundRect(mBounds, radius, radius, mFillPaint);
     }
 
+    /**
+     * Fills the panel with {@code argb} as given, transparency kept: the Android keyboard lays it
+     * on its own glass, with the keys hidden under it, so the glass shows through as on the keys.
+     */
+    public void setFill(int argb) {
+        mFillPaint.setColor(argb);
+        invalidate();
+    }
+
     /** Lays every row out again from the history. Bounded input, so one pass is cheap. */
     private void rebuild() {
         ClipboardHistory history = mHistory;

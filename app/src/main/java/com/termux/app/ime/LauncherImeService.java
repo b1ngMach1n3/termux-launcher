@@ -478,6 +478,9 @@ public final class LauncherImeService extends InputMethodService implements Typi
                 }
             });
         mClipPanel.bind(com.termux.app.terminal.ClipboardHistory.get(this));
+        // On the keyboard's own glass (wallpaper, see-through or blur), the keys hidden under it.
+        mClipPanel.setFill(Color.TRANSPARENT);
+        mKeys.setVisibility(View.INVISIBLE);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, mKeys.getHeight());
         lp.gravity = android.view.Gravity.BOTTOM;
@@ -488,6 +491,7 @@ public final class LauncherImeService extends InputMethodService implements Typi
         if (mClipPanel == null) return;
         if (mSheet != null) mSheet.removeView(mClipPanel);
         mClipPanel = null;
+        if (mKeys != null) mKeys.setVisibility(View.VISIBLE);
     }
 
     /** The gear: the launcher's Keyboard settings, which the system keyboard reads too. */
