@@ -3071,6 +3071,12 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         // notification with the crash details if it did
         TermuxCrashUtils.notifyAppCrashFromCrashLogFile(this, LOG_TAG);
         mIsOnResumeAfterOnCreate = false;
+
+        // A start or a return lands with the keyboard rebuilt and up: on a Dashboard it goes down
+        // again, once the resume's own keyboard work has run.
+        getWindow().getDecorView().postDelayed(() -> {
+            if (mIsVisible && settledWallPage() == com.termux.app.page.PageKind.HOME) lowerKeyboardOnDashboard();
+        }, 400);
     }
 
     @Nullable private com.termux.app.setup.SetupWizardController mSetupWizard;
