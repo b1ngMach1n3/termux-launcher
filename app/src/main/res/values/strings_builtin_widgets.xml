@@ -24,6 +24,14 @@
     <string name="bw_terminal_dashboard">Dashboard</string>
     <string name="bw_terminal_dashboard_summary">Runs ~/.termux/dashboard, keeps the keyboard down and starts again when it ends</string>
     <string name="builtin_widget_terminal_description">Keep a terminal on Home and type into it.</string>
+    <string name="builtin_widget_dashboard">Dashboard</string>
+    <string name="builtin_widget_dashboard_description">Watch your fleet, the weather and the time on one page.</string>
+
+    <!-- The Dashboard widget: the fleet line under its clock, the banner when the server is quiet. -->
+    <string name="bw_dashboard_subtitle">B1NG FLEET · %1$d/%2$d online · %3$s</string>
+    <string name="bw_dashboard_server_down">%1$s down · data %2$s old</string>
+    <string name="bw_dashboard_server_down_no_data">%1$s down · no fleet data yet</string>
+    <string name="bw_dashboard_window_unavailable">The Terminal window couldn\'t open right now</string>
 
     <!-- The Glance widget's second line: one item, the one that matters most now. -->
     <string name="bw_glance_event_soon">%1$s · %2$s %3$s</string>

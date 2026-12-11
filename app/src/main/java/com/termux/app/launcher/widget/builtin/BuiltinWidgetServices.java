@@ -31,6 +31,11 @@ public final class BuiltinWidgetServices {
         void requestCalendarPermission();
         /** A new terminal window running {@code command} through the login shell. */
         boolean openCommandWindow(@NonNull List<String> command, @Nullable String title);
+        /**
+         * Brings up the open Terminal window named {@code title}; false when there is none, and
+         * the caller opens one. A host that cannot look windows up always answers false.
+         */
+        default boolean focusCommandWindow(@NonNull String title) { return false; }
         /** The terminal's monospace face, when one is loaded. */
         @Nullable android.graphics.Typeface monoTypeface();
         /**

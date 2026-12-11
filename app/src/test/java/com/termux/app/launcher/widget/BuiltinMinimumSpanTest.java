@@ -35,7 +35,8 @@ public class BuiltinMinimumSpanTest {
 
     @Test public void everyOtherKindStillShrinksToOneByOne() {
         for (BuiltinWidgetKind kind : BuiltinWidgetKind.values()) {
-            if (kind == BuiltinWidgetKind.NOTIFICATIONS || kind == BuiltinWidgetKind.GLANCE) continue;
+            if (kind == BuiltinWidgetKind.NOTIFICATIONS || kind == BuiltinWidgetKind.GLANCE
+                || kind == BuiltinWidgetKind.DASHBOARD) continue;
             WidgetGridMetrics.Span span = minimum(kind, 2, 2);
             assertEquals(kind.id, 1, span.columns);
             assertEquals(kind.id, 1, span.rows);

@@ -37,7 +37,14 @@ public enum BuiltinWidgetKind {
     CALENDAR("calendar", R.string.builtin_widget_calendar, 2, 2,
         BuiltinWidgetSpan.ONE_BY_ONE, BuiltinWidgetSpan.FOUR_BY_TWO, R.string.builtin_widget_calendar_description),
     TERMINAL("terminal", R.string.builtin_widget_terminal, 4, 2,
-        BuiltinWidgetSpan.ONE_BY_ONE, BuiltinWidgetSpan.FOUR_BY_TWO, R.string.builtin_widget_terminal_description);
+        BuiltinWidgetSpan.ONE_BY_ONE, BuiltinWidgetSpan.FOUR_BY_TWO, R.string.builtin_widget_terminal_description),
+    /**
+     * B1NG FLEET on a whole page: the clock, the weather, the server and the devices, with two
+     * buttons that open Terminal windows. Placed at 4×2 and grown to the page; it draws itself at
+     * any size, so it has one design size.
+     */
+    DASHBOARD("dashboard", R.string.builtin_widget_dashboard, 4, 2,
+        BuiltinWidgetSpan.FOUR_BY_TWO, BuiltinWidgetSpan.FOUR_BY_TWO, R.string.builtin_widget_dashboard_description);
 
     @NonNull public final String id;
     @StringRes public final int label;
