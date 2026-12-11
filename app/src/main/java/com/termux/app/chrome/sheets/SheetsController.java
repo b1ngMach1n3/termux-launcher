@@ -933,8 +933,7 @@ public final class SheetsController {
     public void openHomePalette(boolean keyboardWasUp) {
         com.termux.app.terminal.TerminalCommandPaletteController palette =
             getCommandPaletteController();
-        // Refused (a Dashboard page in front): no keyboard is raised for a palette that cannot open.
-        if (palette.isOpen() || palette.isShowVetoed()) return;
+        if (palette.isOpen()) return;
         if (keyboardWasUp || !mHost.raiseInAppKeyboard()) {
             // Nothing raised (already up, or no in-app keyboard to raise): the palette alone,
             // with the system keyboard when that is the one the launcher types with.

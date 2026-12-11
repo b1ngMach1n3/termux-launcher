@@ -1048,8 +1048,6 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
      * rest ({@link com.termux.app.place.RestAnswers}).
      */
     private boolean restWantsKeyboard(@NonNull com.termux.app.page.PageKind kind) {
-        // A Dashboard Home page lands with none: no pre-roll on the way in, no raise at the settle.
-        if (kind == com.termux.app.page.PageKind.HOME && isDashboardHomeFront()) return false;
         com.termux.app.page.Rest.Inputs in = restInputsFor(kind);
         return com.termux.app.place.RestAnswers.keyboardOnEnter(kind, in, restOf(kind, in));
     }
@@ -15156,7 +15154,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             return;
         mInAppKeyboard = new TermuxInAppKeyboard(new InAppKeyboardActivityHost(), mPreferences);
         // A Dashboard page in front takes no keyboard; a crossing under way may bring one along.
-        mInAppKeyboard.setShowVeto(TermuxActivity.this::isDashboardInFront);
+        mInAppKeyboard.setShowVeto(() -> !mCrossing.crossing()
+            && settledWallPage() == com.termux.app.page.PageKind.HOME && isDashboardHomeFront());
         // The effect was applied before the keyboard existed; it comes up in the deck look too.
         applyDeckLook();
         mFloatingKeyboard = new FloatingKeyboardController(new FloatingKeyboardActivityHost());
@@ -20502,10 +20501,6 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         @NonNull @Override public View decorView() {
             return getWindow().getDecorView();
-        }
-
-        @Override public boolean vetoesShow() {
-            return isDashboardInFront();
         }
 
         @Nullable @Override public TermuxInAppKeyboard inAppKeyboard() {
@@ -26682,8 +26677,6 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
      * take the keyboard swipe's path exactly as before; anything else runs its action.
      */
     private void runHomeSwipe(boolean up) {
-        // A Dashboard page is looked at: its swipe up raises neither the palette nor a keyboard.
-        if (up && isDashboardInFront()) return;
         com.termux.app.launcher.home.HomeGestures.Gesture gesture = up
             ? com.termux.app.launcher.home.HomeGestures.Gesture.SWIPE_UP
             : com.termux.app.launcher.home.HomeGestures.Gesture.SWIPE_DOWN;
@@ -27233,7 +27226,6 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             // On Home the swipe is the palette gesture: off in Settings, it is armed only
             // to put away a keyboard that is up.
             @Override public boolean isEnabled() {
-                if (isDashboardInFront()) return committedKeyboardVisible();
                 return !mPages.isCommitted(com.termux.app.page.PageKind.HOME) || mSheets.isHomePaletteGestureEnabled()
                     || committedKeyboardVisible();
             }
@@ -32923,15 +32915,6 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         return isDashboardHomePage(mWidgetPaneController.homePageIndex());
     }
 
-    /**
-     * A Dashboard Home page in front with the wall at rest: the one guard the keyboard, the
-     * palette and the swipe up ask. A crossing under way may still bring a keyboard along.
-     */
-    private boolean isDashboardInFront() {
-        return !mCrossing.crossing() && settledWallPage() == com.termux.app.page.PageKind.HOME
-            && isDashboardHomeFront();
-    }
-
     /** Whether the Home page at pager index {@code page} holds a Terminal widget with Dashboard on. */
     private boolean isDashboardHomePage(int page) {
         if (mWidgetHostController == null) return false;
@@ -32948,8 +32931,6 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     /** The keyboard, the launcher's and the phone's, goes down when a Dashboard page is in front. */
     private void lowerKeyboardOnDashboard() {
         if (!isDashboardHomeFront()) return;
-        // A palette left open (opened on another page, or before this build) goes too.
-        if (mSheets.isCommandPaletteOpen()) getCommandPaletteController().collapse();
         if (mInAppKeyboard != null && mInAppKeyboard.isEnabled()) {
             mInAppKeyboard.hide(com.termux.app.terminal.inappkeyboard.TermuxInAppKeyboard.HideReason.TOOL);
         }

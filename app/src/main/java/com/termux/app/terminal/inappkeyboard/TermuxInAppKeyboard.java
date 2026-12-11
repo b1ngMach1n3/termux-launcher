@@ -382,11 +382,8 @@ public final class TermuxInAppKeyboard {
         recheckLayout();
         hideForHardwareKeyboardIfNeeded();
         restoreAfterHardwareKeyboardIfNeeded();
-        if (mVisible && !mExternalTextInputActive) {
-            // A return (an unlock) onto a refusing page puts the remembered keyboard down instead.
-            if (vetoed(ShowReason.FOCUS)) hide(HideReason.TOOL);
-            else showInternal();
-        }
+        if (mVisible && !mExternalTextInputActive)
+            showInternal();
     }
 
     /** Cancels gesture and macro state without changing activity-instance visibility. */

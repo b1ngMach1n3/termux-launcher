@@ -88,9 +88,6 @@ public final class TerminalCommandPaletteController
         /** The window's decor view, for a post that waits for the next layout. */
         @NonNull View decorView();
 
-        /** Whether the palette refuses to open now (a Dashboard page in front: never typed into). */
-        default boolean vetoesShow() { return false; }
-
         // ---------------------------------------------------------- keyboard
 
         @Nullable com.termux.app.terminal.inappkeyboard.TermuxInAppKeyboard inAppKeyboard();
@@ -490,7 +487,7 @@ public final class TerminalCommandPaletteController
      * is left as it is. Main thread only.
      */
     public void openFromField(@Nullable String initialQuery, boolean withKeyboard) {
-        if (mOpen || isShowVetoed()) return;
+        if (mOpen) return;
         String query = initialQuery == null ? "" : initialQuery;
         CommandPaletteHomeOverlay.FieldOpen how = CommandPaletteHomeOverlay.fieldOpen(withKeyboard,
             mHomeHost.isKeyboardUp());
@@ -527,13 +524,8 @@ public final class TerminalCommandPaletteController
         show(CommandPaletteContext.TERMINAL);
     }
 
-    /** Whether no door may open the palette now ({@link Host#vetoesShow}); an open one stays. */
-    public boolean isShowVetoed() {
-        return !mOpen && mPaletteHost.vetoesShow();
-    }
-
     public void show(@NonNull CommandPaletteContext where) {
-        if (isShowVetoed() || !bindViews()) return;
+        if (!bindViews()) return;
         // Two full-screen glass surfaces must never stack: the palette is transient and summonable
         // over anything, so the drawer is the one that yields. Immediate rather than animated —
         // a plane springing shut behind a palette sprouting open reads as a glitch, not a handoff.
