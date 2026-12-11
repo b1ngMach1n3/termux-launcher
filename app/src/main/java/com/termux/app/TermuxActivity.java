@@ -32909,13 +32909,20 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         return isDashboardHomePage(mWidgetPaneController.homePageIndex());
     }
 
-    /** Whether the Home page at pager index {@code page} holds a Terminal widget with Dashboard on. */
+    /**
+     * Whether the Home page at pager index {@code page} holds a Dashboard widget, or a Terminal
+     * widget with Dashboard on.
+     */
     private boolean isDashboardHomePage(int page) {
         if (mWidgetHostController == null) return false;
         for (com.termux.app.launcher.widget.LauncherWidgetRecord record
                 : mWidgetHostController.repository().records()) {
-            if (record.page == page && com.termux.app.launcher.widget.builtin.BuiltinWidgetKind
-                    .TERMINAL.id.equals(record.builtinKind)
+            if (record.page != page) continue;
+            com.termux.app.launcher.widget.builtin.BuiltinWidgetKind kind =
+                com.termux.app.launcher.widget.builtin.BuiltinWidgetKind.fromId(record.builtinKind);
+            // By name: the DASHBOARD constant may not be in this build yet.
+            if (kind != null && "DASHBOARD".equals(kind.name())) return true;
+            if (kind == com.termux.app.launcher.widget.builtin.BuiltinWidgetKind.TERMINAL
                 && com.termux.app.launcher.widget.builtin.TerminalWidgetPolicy
                     .isDashboard(record.sizeOptions())) return true;
         }
