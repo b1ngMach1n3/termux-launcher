@@ -114,7 +114,7 @@ public class BuiltinWidgetMaxSpanTest {
             List<String> expected = new ArrayList<>();
             for (BuiltinWidgetKind kind : BuiltinWidgetKind.values()) expected.add(kind.id);
             assertEquals("Clock, Glance, Device, Calendar, Weather, Media, Notifications, "
-                + "Tasks, Notes, Terminal", 10, expected.size());
+                + "Tasks, Notes, Terminal, Dashboard", 11, expected.size());
             for (WidgetProviderItem item : group.providers) {
                 assertTrue("once: " + item.builtinKind, seen.add(item.builtinKind));
                 BuiltinWidgetKind kind = BuiltinWidgetKind.fromId(item.builtinKind);

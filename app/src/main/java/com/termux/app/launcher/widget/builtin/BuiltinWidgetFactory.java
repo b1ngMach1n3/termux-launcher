@@ -23,6 +23,7 @@ public final class BuiltinWidgetFactory {
             case NOTES: return new NotesWidgetView(context, services, style);
             case CALENDAR: return new CalendarWidgetView(context, services, style);
             case TERMINAL: return new TerminalWidgetView(context, services, style);
+            case DASHBOARD: return new DashboardWidgetView(context, services, style);
             default: throw new IllegalArgumentException("unknown kind " + kind);
         }
     }
