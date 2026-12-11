@@ -1237,6 +1237,7 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
             // will also show keyboard even if it was closed before opening url. #2111
             Logger.logVerbose(LOG_TAG, "Requesting TerminalView focus and showing soft keyboard");
             mHost.focusedView().requestFocus();
+            if (!mHost.mayRaiseSystemImeUnasked()) return;
             if (mHost.shouldDelaySoftKeyboardShowOnResume()) {
                 mHost.focusedView().postDelayed(getShowSoftKeyboardRunnable(),
                     KEYBOARD_RESUME_FIRST_RETRY_DELAY_MS);
@@ -1271,6 +1272,8 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
                 mShowSoftKeyboardIgnoreOnce = false;
                 return;
             }
+            // A tap raises it on its own (onSingleTapUp); focus alone does only on the Terminal.
+            if (!mHost.mayRaiseSystemImeUnasked()) return;
             Logger.logVerbose(LOG_TAG, "Showing soft keyboard on focus change");
         } else {
             Logger.logVerbose(LOG_TAG, "Hiding soft keyboard on focus change");
@@ -1287,6 +1290,8 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
                     suppressSystemImeForInAppKeyboard();
                     return;
                 }
+                // Posted before the wall left the Terminal: it no longer raises anything.
+                if (!mHost.mayRaiseSystemImeUnasked()) return;
                 showSystemSoftKeyboard(mHost.focusedView());
             };
         }

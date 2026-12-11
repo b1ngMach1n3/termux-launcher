@@ -25123,6 +25123,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             onSystemImeRequested();
             final View terminal = mTerminalView;
             terminal.postDelayed(() -> {
+                // The wall may have left the Terminal in the meantime.
+                if (settledWallPage() != com.termux.app.page.PageKind.TERMINAL) return;
                 terminal.requestFocus();
                 KeyboardUtils.showSoftKeyboard(TermuxActivity.this, terminal);
             }, 150);
@@ -25502,6 +25504,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         @Override public boolean handKeysToActivePane() { return TermuxActivity.this.handKeysToActivePane(); }
         @Override public @Nullable TerminalView terminalView() { return mTerminalView; }
         @Override public void onSystemImeRequested() { TermuxActivity.this.onSystemImeRequested(); }
+        @Override public boolean isDashboardInFront() {
+            return settledWallPage() == com.termux.app.page.PageKind.HOME && isDashboardHomeFront();
+        }
         @Override public boolean isPointOnInAppKeyboard(float rawX, float rawY) { return TermuxActivity.this.isPointOnInAppKeyboard(rawX, rawY); }
         @Override public boolean viewContainsScreenPoint(@Nullable View view, float x, float y) { return TermuxActivity.viewContainsScreenPoint(view, x, y); }
         // -------------------------------------------------------------- the display's keyboard frame
@@ -34049,6 +34054,10 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         @Override public boolean isInAppKeyboardEnabled() {
             return mInAppKeyboard != null && mInAppKeyboard.isEnabled();
+        }
+
+        @Override public boolean mayRaiseSystemImeUnasked() {
+            return settledWallPage() == com.termux.app.page.PageKind.TERMINAL;
         }
 
         @Override public boolean isHomeTerminalWidgetFocused() {

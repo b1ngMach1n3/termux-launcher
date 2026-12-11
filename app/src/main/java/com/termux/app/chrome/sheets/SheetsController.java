@@ -132,6 +132,8 @@ public final class SheetsController {
         // -------------------------------------------------------------- the Home palette
         /** Whether a Home page is in front ({@code isWidgetsPageShowing}). */
         boolean isOnHome();
+        /** Whether a Dashboard Home page is in front: looked at, never typed into. */
+        default boolean isDashboardInFront() { return false; }
         /** Raises the in-app keyboard by hand ({@code terminalHost().showInAppKeyboard(false)}); true when it raised. */
         boolean raiseInAppKeyboard();
         /** Whether the Home layout keeps the keyboard up on Home (always on). */
@@ -961,7 +963,8 @@ public final class SheetsController {
     /**
      * Settings › Keyboard › On-screen keyboard = Android: the palette types through the system
      * keyboard (text reaches it via {@link #handleCommandPaletteCodePoint}), so raise that one on
-     * the terminal view, which owns the input connection. A hardware keyboard needs none.
+     * the terminal pane that holds the focus, whose input connection hands every code point to
+     * the open palette first. A hardware keyboard needs none; a Dashboard page takes none.
      */
     public boolean raiseSystemImeForPalette() {
         com.termux.shared.termux.settings.preferences.TermuxAppSharedPreferences preferences =
@@ -969,21 +972,24 @@ public final class SheetsController {
         if (preferences == null || preferences.isInAppKeyboardEnabled()) return false;
         if (mHost.activity().getResources().getConfiguration().keyboard
             == android.content.res.Configuration.KEYBOARD_QWERTY) return false;
-        TerminalView view = mHost.terminalView();
+        if (mHost.isDashboardInFront()) return false;
+        Activity activity = mHost.activity();
+        // Off the Terminal nothing may hold focus, so the keyboard would type into nothing.
+        if (!(activity.getCurrentFocus() instanceof TerminalView)) mHost.handKeysToActivePane();
+        View focused = activity.getCurrentFocus();
+        View view = focused instanceof TerminalView ? focused : mHost.terminalView();
         if (view == null) return false;
+        if (!view.hasFocus()) view.requestFocus();
         mPaletteRaisedSystemIme = true;
         mHost.onSystemImeRequested();
-        // Off the Terminal nothing holds focus, so the keyboard would type into nothing. The
-        // terminal's input connection hands every code point to the open palette first.
-        view.requestFocus();
         view.post(() -> {
             android.view.inputmethod.InputMethodManager imm =
-                (android.view.inputmethod.InputMethodManager) mHost.activity()
+                (android.view.inputmethod.InputMethodManager) activity
                     .getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
-            if (imm != null) {
-                imm.restartInput(view);
-                imm.showSoftInput(view, 0);
-            }
+            if (imm != null) imm.restartInput(view);
+            // The window's insets controller, as every other raise: showSoftInput was refused here
+            // with the Terminal page off screen (ImeTracker: onFailed at PHASE_CLIENT_VIEW_SERVED).
+            KeyboardUtils.showSoftKeyboard(activity, view);
         });
         return true;
     }

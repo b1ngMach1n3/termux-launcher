@@ -125,6 +125,12 @@ public interface TerminalHost extends SoftKeyboardPolicy {
     /** The client is about to ask for the system IME, so inset handling may allow it. */
     void onSystemImeRequested();
 
+    /**
+     * Whether the system IME may come up without a tap asking for it (a resume, a focus change, a
+     * retry): only with the Terminal page in front. Elsewhere the focused pane is off screen.
+     */
+    default boolean mayRaiseSystemImeUnasked() { return true; }
+
     // The soft-input flag group lives in SoftKeyboardPolicy.
 
     void setSoftKeyboardVisibility(@NonNull Runnable showSoftKeyboardRunnable, @Nullable View view,
