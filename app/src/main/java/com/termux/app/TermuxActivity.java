@@ -3072,17 +3072,14 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         TermuxCrashUtils.notifyAppCrashFromCrashLogFile(this, LOG_TAG);
         mIsOnResumeAfterOnCreate = false;
 
-        // A start or a return lands with the keyboard rebuilt and up: on a Dashboard it goes down
-        // again, once the resume's own keyboard work has run.
+        // Home's arrangement may have been read before the widgets were: read again once they
+        // are, so a Dashboard page drops its dock (dashboardBare).
         getWindow().getDecorView().postDelayed(() -> {
             if (!mIsVisible || settledWallPage() != com.termux.app.page.PageKind.HOME) return;
-            // Home's arrangement may have been read before the widgets were: read again, so a
-            // Dashboard page drops its dock (dashboardBare).
             if (isDashboardHomeFront()) {
                 mHomeArrangement = null;
                 scheduleLayoutsRelayout();
             }
-            lowerKeyboardOnDashboard();
         }, 400);
     }
 
