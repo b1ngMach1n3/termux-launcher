@@ -30595,6 +30595,22 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                             }
                             return true;
                         }
+                        @Override public boolean focusCommandWindow(@NonNull String title) {
+                            // A second tap goes to the window the first one opened.
+                            if (mCurrentWSession == null || mPaneController == null) return false;
+                            java.util.List<com.termux.app.terminal.TerminalPaneController.Window> windows =
+                                mCurrentWSession.windows;
+                            for (int i = 0; i < windows.size(); i++) {
+                                if (!title.equals(mPaneController.windowName(windows.get(i)))) continue;
+                                if (!TermuxActivity.this.selectWindow(i)) return false;
+                                if (mPaneWallController != null) {
+                                    mPaneWallController.goTo(com.termux.app.page.PageKind.TERMINAL,
+                                        isVisible());
+                                }
+                                return true;
+                            }
+                            return false;
+                        }
                         @Override @Nullable public android.graphics.Typeface monoTypeface() {
                             TerminalView view = getTerminalView();
                             return view == null ? null : view.getTerminalTypeface();
