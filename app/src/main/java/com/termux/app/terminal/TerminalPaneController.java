@@ -1943,22 +1943,18 @@ public class TerminalPaneController {
             v.post(v::updateSize);
         for (TerminalView v : shownHomeFloatPaneViews())
             v.post(v::updateSize);
-        for (TerminalView v : slottedHostedFloatPaneViews())
+        for (TerminalView v : shownHostedFloatPaneViews())
             v.post(v::updateSize);
     }
 
-    /**
-     * The pane views of the hosted floats in their widgets and laid out there. Shown or not: a
-     * Home page off screen (locked, the wall on another page) still holds the widget's cell, and
-     * a size dropped there for being off screen left the shell with rows past the cell's bottom.
-     */
+    /** The pane views of the hosted floats whose widget is on screen now. */
     @NonNull
-    private List<TerminalView> slottedHostedFloatPaneViews() {
+    private List<TerminalView> shownHostedFloatPaneViews() {
         List<TerminalView> out = new ArrayList<>();
         for (Window w : mHostedFloats) {
             HostedFloatContainer container = mHostedContainers.get(w);
             TerminalView view = w.active == null ? null : mPaneViews.get(w.active.session);
-            if (container != null && container.isInSlot() && view != null && view.isLaidOut())
+            if (container != null && container.isInSlot() && view != null && view.isShown())
                 out.add(view);
         }
         return out;
@@ -4411,11 +4407,7 @@ public class TerminalPaneController {
         }
         container.enter(slot);
         TerminalView view = mPaneViews.get(w.active.session);
-        if (view == null) return;
-        view.onScreenUpdated();
-        // A cell the same size as last time lays out with no size change: the rows are checked
-        // against it once it is laid out, so a grid kept from an older cell never outlives it.
-        view.post(view::updateSize);
+        if (view != null) view.onScreenUpdated();
     }
 
     /**
@@ -6671,7 +6663,7 @@ public class TerminalPaneController {
         visible.addAll(shownHomeFloatPaneViews());
         // So is a terminal widget whose cell moved during the hold: discarded, its shell kept the
         // old rows in a shorter cell and the rows past the cell, the prompt among them, were cut.
-        visible.addAll(slottedHostedFloatPaneViews());
+        visible.addAll(shownHostedFloatPaneViews());
         for (TerminalView view : mPaneViews.values()) {
             // A live neighbour is owed its size like a pane on screen when its container is laid
             // out (the wall lays a filled one out at the Terminal page's size at rest too); one
